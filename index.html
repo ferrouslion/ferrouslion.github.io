@@ -294,12 +294,14 @@
               SCHEDULE NOTICE — edit this block for a holiday, one-off special, or one-off cancellation.
               data-date is the event day in America/Chicago, written YYYY-MM-DD.
               The slot stays hidden after that Chicago date, so a stale notice never lingers.
+              Optional data-start is the first Chicago day a notice shows, when it must not overlap an earlier one.
+              Another .schedule-special article can sit alongside this one. Each uses its own dates.
               Leave data-date empty when there is no upcoming special or cancellation.
             -->
-            <article class="card hairline schedule-special" id="schedule-special" data-date="2026-11-29" hidden>
+            <article class="card hairline schedule-special" id="schedule-special" data-date="2026-12-01" data-start="2026-11-30" hidden>
           <p class="kicker">Schedule change</p>
-          <h3>No streams this week</h3>
-          <p>Mon, Nov 23 – Sun, Nov 29, 2026. All streams this week are canceled, including Thanksgiving (Thu, Nov 26). The regular weekly schedule resumes Monday, Nov 30.</p>
+          <h3>No streams Monday or Tuesday</h3>
+          <p>Mon, Nov 30 and Tue, Dec 1, 2026. Both 5:30–7:30 PM CT streams are canceled. The regular weekly schedule resumes Thursday, Dec 3.</p>
         </article>
                     <ul class="schedule-grid">
           <li class="card hairline schedule-slot">
