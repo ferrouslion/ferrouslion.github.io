@@ -464,11 +464,15 @@ function chicagoDateKey(now) {
 }
 
 function setupSpecialStream() {
-  const slot = document.getElementById("schedule-special");
-  if (!slot) return;
-  const eventDay = slot.getAttribute("data-date") || "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDay)) return;
-  if (chicagoDateKey(new Date()) <= eventDay) slot.hidden = false;
+  const today = chicagoDateKey(new Date());
+  document.querySelectorAll(".schedule-special").forEach((slot) => {
+    const eventDay = slot.getAttribute("data-date") || "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDay)) return;
+    const startDay = slot.getAttribute("data-start") || "";
+    if (startDay && !/^\d{4}-\d{2}-\d{2}$/.test(startDay)) return;
+    if (startDay && today < startDay) return;
+    if (today <= eventDay) slot.hidden = false;
+  });
 }
 
 function feedCard(v, badge, meta) {
