@@ -1,0 +1,44 @@
+# Validates the Arena catalog files and re-runs their unit tests.
+# There is no production build for this static site. This job does not deploy.
+
+name: Arena catalog checks
+
+on:
+  pull_request:
+    paths:
+      - "data/arena/**"
+      - "data/arena-vods.json"
+      - "arena/**"
+      - "site.js"
+      - "scripts/arena_catalog/**"
+      - "docs/arena-catalog.md"
+      - ".github/workflows/update-arena-catalog.yml"
+      - ".github/workflows/arena-catalog-checks.yml"
+  push:
+    paths:
+      - "data/arena/**"
+      - "data/arena-vods.json"
+      - "arena/**"
+      - "site.js"
+      - "scripts/arena_catalog/**"
+      - "docs/arena-catalog.md"
+      - ".github/workflows/update-arena-catalog.yml"
+      - ".github/workflows/arena-catalog-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: test
+        run: bash scripts/arena_catalog/run_checks.sh

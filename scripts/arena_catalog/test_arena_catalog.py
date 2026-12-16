@@ -1,0 +1,564 @@
+"""Stdlib tests for the Arena catalog. No network."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from scripts.arena_catalog.fetch import (
+    FetchError,
+    map_twitch_video,
+    map_youtube_video,
+    normalize_twitch_thumbnail,
+    parse_twitch_duration,
+    parse_youtube_duration,
+    twitch_document,
+    youtube_document,
+    youtube_kind,
+)
+from scripts.arena_catalog.publish import PublishError, publish
+from scripts.arena_catalog.redact import redact
+from scripts.arena_catalog.update import update_catalogs
+from scripts.arena_catalog.validate import validate_document, validate_repository
+
+ROOT = Path(__file__).resolve().parents[2]
+NOW = datetime(2026, 12, 16, 20, 35, tzinfo=timezone.utc)
+SECRET = "youtube-key-do-not-log"
+TWITCH_ID = "twitch-client-id-value"
+TWITCH_SECRET = "twitch-client-secret-value"
+
+
+class FakeHttp:
+    def __init__(self, handler) -> None:
+        self.handler = handler
+        self.calls: list[tuple[str, str, object]] = []
+
+    def request_json(self, url, *, method="GET", headers=None, body=None):
+        self.calls.append((url, method, body))
+        result = self.handler(url, method, headers or {}, body)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+
+def twitch_video(video_id="2932822430", **overrides):
+    row = {
+        "id": video_id,
+        "title": "Treasure Hunt Wednesday",
+        "published_at": "2026-11-18T22:54:52Z",
+        "type": "archive",
+        "duration": "1h5m38s",
+        "thumbnail_url": "https://static-cdn.jtvnw.net/thumb/thumb0-%{width}x%{height}.jpg",
+        "url": f"https://www.twitch.tv/videos/{video_id}",
+    }
+    row.update(overrides)
+    return row
+
+
+def youtube_video(video_id="C5P8h7Rx11I", **overrides):
+    snippet = {
+        "title": "A short clip",
+        "publishedAt": "2026-10-31T19:21:52Z",
+        "description": "",
+        "liveBroadcastContent": "none",
+    }
+    snippet.update(overrides.pop("snippet", {}))
+    row = {
+        "id": video_id,
+        "snippet": snippet,
+        "contentDetails": {"duration": overrides.pop("duration", "PT30S")},
+        "status": {"privacyStatus": overrides.pop("privacy", "public")},
+        "liveStreamingDetails": overrides.pop("live", {}),
+    }
+    row.update(overrides)
+    return row
+
+
+class DurationTests(unittest.TestCase):
+    def test_twitch_duration(self) -> None:
+        self.assertEqual(parse_twitch_duration("1h2m3s"), 3723)
+        self.assertEqual(parse_twitch_duration("45s"), 45)
+        self.assertEqual(parse_twitch_duration("3m"), 180)
+        self.assertEqual(parse_twitch_duration("4h"), 14400)
+        self.assertIsNone(parse_twitch_duration(""))
+        self.assertIsNone(parse_twitch_duration("1h2m3s4s"))
+        self.assertIsNone(parse_twitch_duration(None))
+
+    def test_youtube_duration(self) -> None:
+        self.assertEqual(parse_youtube_duration("PT45S"), 45)
+        self.assertEqual(parse_youtube_duration("PT1H2M3S"), 3723)
+        self.assertEqual(parse_youtube_duration("PT2M1S"), 121)
+        self.assertEqual(parse_youtube_duration("P0D"), 0)
+        self.assertIsNone(parse_youtube_duration("PT"))
+        self.assertIsNone(parse_youtube_duration(""))
+
+    def test_thumbnail_placeholders_and_empty(self) -> None:
+        self.assertEqual(
+            normalize_twitch_thumbnail(
+                "https://static-cdn.jtvnw.net/thumb/thumb0-%{width}x%{height}.jpg"
+            ),
+            "https://static-cdn.jtvnw.net/thumb/thumb0-640x360.jpg",
+        )
+        self.assertEqual(
+            normalize_twitch_thumbnail("https://cdn.example/still%20frame.jpg"),
+            "https://cdn.example/still%20frame.jpg",
+        )
+        self.assertIsNone(normalize_twitch_thumbnail(""))
+        self.assertIsNone(normalize_twitch_thumbnail(None))
+        self.assertIsNone(normalize_twitch_thumbnail("https://cdn.example/%{foo}.jpg"))
+
+
+class MapTests(unittest.TestCase):
+    def test_twitch_archive_maps_shape(self) -> None:
+        item = map_twitch_video(twitch_video())
+        self.assertIsNotNone(item)
+        assert item is not None
+        self.assertEqual(item["kind"], "archive")
+        self.assertEqual(item["watchUrl"], "https://www.twitch.tv/videos/2932822430")
+        self.assertEqual(item["durationSeconds"], 3938)
+        self.assertIn("640x360", item["thumbnailUrl"])
+        blank = twitch_video(thumbnail_url="")
+        mapped = map_twitch_video(blank)
+        assert mapped is not None
+        self.assertIsNone(mapped["thumbnailUrl"])
+
+    def test_youtube_rules(self) -> None:
+        short = map_youtube_video(youtube_video())
+        assert short is not None
+        self.assertEqual(short["kind"], "short")
+        self.assertEqual(short["watchUrl"], "https://www.youtube.com/shorts/C5P8h7Rx11I")
+        regular = map_youtube_video(
+            youtube_video("tDQD_xqezgQ", duration="PT2M1S", snippet={"title": "Horizon Forbidden West is beautiful!"})
+        )
+        assert regular is not None
+        self.assertEqual(regular["kind"], "video")
+        self.assertEqual(regular["watchUrl"], "https://www.youtube.com/watch?v=tDQD_xqezgQ")
+        tagged = map_youtube_video(
+            youtube_video(duration="PT1M30S", snippet={"title": "Clip", "description": "see #Shorts"})
+        )
+        assert tagged is not None
+        self.assertEqual(tagged["kind"], "short")
+        long_tag = map_youtube_video(
+            youtube_video(duration="PT3M1S", snippet={"title": "Long #shorts"})
+        )
+        assert long_tag is not None
+        self.assertEqual(long_tag["kind"], "video")
+        live = map_youtube_video(
+            youtube_video(
+                "H56MKzA5eJo",
+                duration="PT2H5M25S",
+                live={"actualEndTime": "2026-10-22T22:00:00Z"},
+                snippet={"title": "Megabonk", "liveBroadcastContent": "none"},
+            )
+        )
+        assert live is not None
+        self.assertEqual(live["kind"], "live")
+        self.assertIsNone(map_youtube_video(youtube_video(snippet={"liveBroadcastContent": "upcoming"})))
+        self.assertIsNone(map_youtube_video(youtube_video(snippet={"liveBroadcastContent": "live"})))
+        self.assertIsNone(map_youtube_video(youtube_video(privacy="unlisted")))
+        self.assertEqual(youtube_kind(30, replay=True, title="x", description=""), "live")
+
+
+class ValidateTests(unittest.TestCase):
+    def test_repository_files(self) -> None:
+        self.assertEqual(validate_repository(ROOT), [])
+        js = (ROOT / "site.js").read_text(encoding="utf-8")
+        self.assertIn("const shown = unique.slice(0, 3);", js)
+        self.assertIn('fetch("./twitch.json"', js)
+        self.assertIn('fetch("./videos.json"', js)
+        html = (ROOT / "arena" / "index.html").read_text(encoding="utf-8")
+        self.assertLess(html.index('id="rumble"'), html.index('id="twitch"'))
+        self.assertLess(html.index('id="twitch"'), html.index('id="youtube"'))
+        self.assertIn("../data/arena-vods.json", html)
+        self.assertIn("../data/arena/twitch.json", html)
+        self.assertIn("../data/arena/youtube.json", html)
+        self.assertIn('<h2 id="rumble"', html)
+        self.assertIn('<h2 id="twitch"', html)
+        self.assertIn('<h2 id="youtube"', html)
+        workflow = (ROOT / ".github" / "workflows" / "update-arena-catalog.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch", workflow)
+        self.assertIn("0 12 * * *", workflow)
+        self.assertIn("secrets.TWITCH_CLIENT_ID", workflow)
+        self.assertIn("secrets.TWITCH_CLIENT_SECRET", workflow)
+        self.assertIn("secrets.YOUTUBE_API_KEY", workflow)
+        self.assertIn("contents: write", workflow)
+        self.assertIn("pull-requests: write", workflow)
+        self.assertIn("github.token", workflow)
+        self.assertNotIn("git push origin main", workflow)
+        self.assertNotIn("HEAD:main", workflow)
+        self.assertNotIn("echo \"$TWITCH", workflow)
+        self.assertNotIn("echo \"$YOUTUBE", workflow)
+
+    def test_rejects_bad_records(self) -> None:
+        document = twitch_document(
+            [
+                {
+                    "id": "2",
+                    "title": "Newer",
+                    "publishedAt": "2026-11-01T00:00:00Z",
+                    "watchUrl": "https://www.twitch.tv/videos/2",
+                    "thumbnailUrl": None,
+                    "durationSeconds": None,
+                    "kind": "archive",
+                },
+                {
+                    "id": "1",
+                    "title": "Older",
+                    "publishedAt": "2026-10-01T00:00:00Z",
+                    "watchUrl": "https://www.twitch.tv/videos/1",
+                    "thumbnailUrl": None,
+                    "durationSeconds": 10,
+                    "kind": "highlight",
+                },
+            ],
+            NOW,
+        )
+        self.assertEqual(validate_document(document, "twitch", "twitch.json"), [])
+        swapped = json.loads(json.dumps(document))
+        swapped["items"].reverse()
+        problems = validate_document(swapped, "twitch", "twitch.json")
+        self.assertTrue(any("newest first" in problem for problem in problems))
+        bad_kind = json.loads(json.dumps(document))
+        bad_kind["items"][0]["kind"] = "short"
+        self.assertTrue(validate_document(bad_kind, "twitch", "twitch.json"))
+        secret_thumb = json.loads(json.dumps(document))
+        secret_thumb["items"][0]["thumbnailUrl"] = "https://cdn.example/a.jpg?key=abcdefghi"
+        self.assertTrue(any("credentials" in problem for problem in validate_document(secret_thumb, "twitch", "twitch.json")))
+        duplicate = json.loads(json.dumps(document))
+        duplicate["items"].append(dict(duplicate["items"][0]))
+        duplicate["items"][-1]["publishedAt"] = "2026-09-01T00:00:00Z"
+        self.assertTrue(any("duplicate" in problem for problem in validate_document(duplicate, "twitch", "twitch.json")))
+        scripted = json.loads(json.dumps(document))
+        scripted["items"][0]["title"] = "Hello </script>"
+        self.assertTrue(validate_document(scripted, "twitch", "twitch.json"))
+
+
+class UpdateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="arena-catalog-"))
+        self.addCleanup(lambda: shutil.rmtree(self.root, ignore_errors=True))
+        arena = self.root / "data" / "arena"
+        arena.mkdir(parents=True)
+        self.twitch_path = arena / "twitch.json"
+        self.youtube_path = arena / "youtube.json"
+        self.twitch_path.write_text(json.dumps(twitch_document([], NOW), indent=2) + "\n", encoding="utf-8")
+        self.youtube_path.write_text(json.dumps(youtube_document([], NOW), indent=2) + "\n", encoding="utf-8")
+
+    def test_missing_secrets_leave_files_and_hide_values(self) -> None:
+        before = self.twitch_path.read_bytes()
+        planted = "super-secret-value"
+        result = update_catalogs(
+            self.root,
+            now=NOW,
+            http=FakeHttp(lambda *args: (_ for _ in ()).throw(AssertionError("http called"))),
+            env={"TWITCH_CLIENT_ID": "", "YOUTUBE_API_KEY": "", "UNRELATED": planted},
+        )
+        self.assertEqual(self.twitch_path.read_bytes(), before)
+        self.assertEqual(result["changed"], [])
+        blob = json.dumps(result)
+        self.assertNotIn(planted, blob)
+        self.assertIn("missing TWITCH_CLIENT_ID", blob)
+        self.assertIn("missing YOUTUBE_API_KEY", blob)
+
+    def test_failure_and_secret_are_not_written(self) -> None:
+        before = self.youtube_path.read_bytes()
+
+        def handler(url, method, headers, body):
+            raise FetchError(f"playlist failed key={SECRET}")
+
+        result = update_catalogs(
+            self.root,
+            now=NOW,
+            http=FakeHttp(handler),
+            env={
+                "TWITCH_CLIENT_ID": "",
+                "TWITCH_CLIENT_SECRET": "",
+                "YOUTUBE_API_KEY": SECRET,
+            },
+        )
+        self.assertEqual(self.youtube_path.read_bytes(), before)
+        blob = json.dumps(result)
+        self.assertNotIn(SECRET, blob)
+        self.assertNotIn("key=", blob)
+        self.assertIn("playlist request failed", blob)
+        self.assertEqual(result["platforms"]["youtube"]["status"], "skipped")
+
+    def test_twitch_pagination_and_empty_replacement(self) -> None:
+        pages = {"n": 0}
+
+        def handler(url, method, headers, body):
+            if url.startswith("https://id.twitch.tv/oauth2/token"):
+                self.assertIn(TWITCH_SECRET.encode(), body)
+                return {"access_token": "token-value-not-logged"}
+            if "helix/users" in url:
+                return {"data": [{"id": "42", "login": "ferrouslion"}]}
+            pages["n"] += 1
+            if "after=" not in url:
+                return {
+                    "data": [twitch_video("11", published_at="2026-11-02T00:00:00Z", type="highlight", duration="10s")],
+                    "pagination": {"cursor": "cursor-1"},
+                }
+            self.assertIn("after=cursor-1", url)
+            return {"data": [twitch_video("10", published_at="2026-11-01T00:00:00Z", duration="")], "pagination": {}}
+
+        result = update_catalogs(
+            self.root,
+            now=NOW,
+            http=FakeHttp(handler),
+            env={"TWITCH_CLIENT_ID": TWITCH_ID, "TWITCH_CLIENT_SECRET": TWITCH_SECRET, "YOUTUBE_API_KEY": ""},
+        )
+        self.assertEqual(result["platforms"]["twitch"]["status"], "updated")
+        document = json.loads(self.twitch_path.read_text(encoding="utf-8"))
+        self.assertEqual([item["id"] for item in document["items"]], ["11", "10"])
+        self.assertEqual(document["items"][1]["durationSeconds"], None)
+        self.assertNotIn(TWITCH_SECRET, self.twitch_path.read_text(encoding="utf-8"))
+        again = self.twitch_path.read_bytes()
+        second = update_catalogs(
+            self.root,
+            now=datetime(2026, 12, 17, tzinfo=timezone.utc),
+            http=FakeHttp(handler),
+            env={"TWITCH_CLIENT_ID": TWITCH_ID, "TWITCH_CLIENT_SECRET": TWITCH_SECRET, "YOUTUBE_API_KEY": ""},
+        )
+        self.assertEqual(second["platforms"]["twitch"]["status"], "unchanged")
+        self.assertEqual(self.twitch_path.read_bytes(), again)
+
+        def empty(url, method, headers, body):
+            if "oauth2/token" in url:
+                return {"access_token": "token-value-not-logged"}
+            if "helix/users" in url:
+                return {"data": [{"id": "42"}]}
+            return {"data": [], "pagination": {}}
+
+        emptied = update_catalogs(
+            self.root,
+            now=NOW,
+            http=FakeHttp(empty),
+            env={"TWITCH_CLIENT_ID": TWITCH_ID, "TWITCH_CLIENT_SECRET": TWITCH_SECRET, "YOUTUBE_API_KEY": ""},
+        )
+        self.assertEqual(emptied["platforms"]["twitch"]["status"], "updated")
+        self.assertEqual(json.loads(self.twitch_path.read_text(encoding="utf-8"))["items"], [])
+
+    def test_second_page_failure_keeps_file(self) -> None:
+        before = self.twitch_path.read_bytes()
+
+        def handler(url, method, headers, body):
+            if "oauth2/token" in url:
+                return {"access_token": "token-value-not-logged"}
+            if "helix/users" in url:
+                return {"data": [{"id": "42"}]}
+            if "after=" not in url:
+                return {"data": [twitch_video()], "pagination": {"cursor": "next"}}
+            raise FetchError("HTTP 500")
+
+        result = update_catalogs(
+            self.root,
+            now=NOW,
+            http=FakeHttp(handler),
+            env={"TWITCH_CLIENT_ID": TWITCH_ID, "TWITCH_CLIENT_SECRET": TWITCH_SECRET, "YOUTUBE_API_KEY": ""},
+        )
+        self.assertEqual(result["platforms"]["twitch"]["status"], "skipped")
+        self.assertEqual(self.twitch_path.read_bytes(), before)
+
+    def test_youtube_drops_upcoming_and_marks_kinds(self) -> None:
+        def handler(url, method, headers, body):
+            self.assertNotIn("print", url)
+            if "playlistItems" in url:
+                return {
+                    "items": [
+                        {"snippet": {"title": "soon", "publishedAt": "2026-12-01T00:00:00Z", "resourceId": {"videoId": "IORxaSIF3mA"}}, "contentDetails": {"videoId": "IORxaSIF3mA"}},
+                        {"snippet": {"title": "A short clip", "publishedAt": "2026-10-31T19:21:52Z", "resourceId": {"videoId": "C5P8h7Rx11I"}}, "contentDetails": {"videoId": "C5P8h7Rx11I"}},
+                        {"snippet": {"title": "Horizon", "publishedAt": "2026-05-18T22:53:51Z", "resourceId": {"videoId": "tDQD_xqezgQ"}}, "contentDetails": {"videoId": "tDQD_xqezgQ"}},
+                    ]
+                }
+            if "videos?" in url or "/videos?" in url:
+                return {
+                    "items": [
+                        youtube_video("IORxaSIF3mA", snippet={"title": "soon", "liveBroadcastContent": "upcoming", "publishedAt": "2026-12-01T00:00:00Z"}),
+                        youtube_video("C5P8h7Rx11I"),
+                        youtube_video("tDQD_xqezgQ", duration="PT2M1S", snippet={"title": "Horizon Forbidden West is beautiful!", "publishedAt": "2026-05-18T22:53:51Z"}),
+                    ]
+                }
+            raise FetchError("unexpected url")
+
+        result = update_catalogs(
+            self.root,
+            now=NOW,
+            http=FakeHttp(handler),
+            env={"TWITCH_CLIENT_ID": "", "TWITCH_CLIENT_SECRET": "", "YOUTUBE_API_KEY": SECRET},
+        )
+        self.assertEqual(result["platforms"]["youtube"]["status"], "updated")
+        document = json.loads(self.youtube_path.read_text(encoding="utf-8"))
+        self.assertEqual([item["id"] for item in document["items"]], ["C5P8h7Rx11I", "tDQD_xqezgQ"])
+        self.assertEqual(document["items"][0]["kind"], "short")
+        self.assertEqual(document["items"][1]["kind"], "video")
+        self.assertNotIn(SECRET, self.youtube_path.read_text(encoding="utf-8"))
+        self.assertNotIn("IORxaSIF3mA", self.youtube_path.read_text(encoding="utf-8"))
+
+
+def _git(repo: Path, *args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=repo, text=True, capture_output=True, check=False)
+    if result.returncode != 0:
+        raise AssertionError(result.stderr or result.stdout)
+    return result.stdout.strip()
+
+
+class PublishTests(unittest.TestCase):
+    def setUp(self) -> None:
+        base = Path(tempfile.mkdtemp(prefix="arena-publish-"))
+        self.addCleanup(lambda: shutil.rmtree(base, ignore_errors=True))
+        self.remote = base / "remote.git"
+        self.work = base / "work"
+        self.result = base / "result"
+        subprocess.run(["git", "init", "--bare", "-b", "main", str(self.remote)], check=True, capture_output=True)
+        subprocess.run(["git", "init", "-b", "main", str(self.work)], check=True, capture_output=True)
+        _git(self.work, "config", "user.name", "Test")
+        _git(self.work, "config", "user.email", "test@example.com")
+        arena = self.work / "data" / "arena"
+        arena.mkdir(parents=True)
+        (arena / "twitch.json").write_text(json.dumps(twitch_document([], NOW), indent=2) + "\n", encoding="utf-8")
+        (arena / "youtube.json").write_text(json.dumps(youtube_document([], NOW), indent=2) + "\n", encoding="utf-8")
+        (self.work / "README.md").write_text("hi\n", encoding="utf-8")
+        _git(self.work, "remote", "add", "origin", str(self.remote))
+        _git(self.work, "add", ".")
+        _git(self.work, "commit", "-m", "init")
+        _git(self.work, "push", "-u", "origin", "main")
+        self.main_sha = _git(self.remote, "rev-parse", "main")
+        self.bin_dir = base / "bin"
+        self.bin_dir.mkdir()
+        self.gh_log = base / "gh.log"
+        self.prs = base / "prs.json"
+        self.prs.write_text("[]\n", encoding="utf-8")
+        (self.bin_dir / "gh").write_text(
+            "\n".join(
+                [
+                    "#!/usr/bin/env python3",
+                    "import json, os, sys",
+                    "from pathlib import Path",
+                    "log = Path(os.environ['FAKE_GH_LOG'])",
+                    "args = sys.argv[1:]",
+                    "previous = log.read_text() if log.exists() else ''",
+                    "log.write_text(previous + json.dumps(args) + '\\n')",
+                    "if os.environ.get('FAKE_GH_FAIL') == '1':",
+                    "    print('nope key=super-secret-value ghp_abcdefghijklmnopqrstuvwxyz', file=sys.stderr)",
+                    "    raise SystemExit(1)",
+                    "if args[:2] == ['pr', 'list']:",
+                    "    print(Path(os.environ['FAKE_GH_PRS']).read_text())",
+                    "    raise SystemExit(0)",
+                    "if args[:2] == ['pr', 'create']:",
+                    "    print('https://github.com/ferrouslion/ferrouslion.github.io/pull/41')",
+                    "    raise SystemExit(0)",
+                    "if args[:2] == ['pr', 'edit']:",
+                    "    raise SystemExit(0)",
+                    "print('unexpected', args, file=sys.stderr)",
+                    "raise SystemExit(1)",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        (self.bin_dir / "gh").chmod(0o755)
+        self.env = os.environ.copy()
+        self.env["PATH"] = str(self.bin_dir) + os.pathsep + self.env.get("PATH", "")
+        self.env["FAKE_GH_LOG"] = str(self.gh_log)
+        self.env["FAKE_GH_PRS"] = str(self.prs)
+        self.env["GH_TOKEN"] = "ghp_thismustnotappearanywhere"
+        self.env.pop("TWITCH_CLIENT_SECRET", None)
+        self.env["GIT_TERMINAL_PROMPT"] = "0"
+
+    def _write_change(self, video_id: str) -> None:
+        document = twitch_document(
+            [
+                {
+                    "id": video_id,
+                    "title": "Catalog row",
+                    "publishedAt": "2026-11-18T22:54:52Z",
+                    "watchUrl": f"https://www.twitch.tv/videos/{video_id}",
+                    "thumbnailUrl": None,
+                    "durationSeconds": 12,
+                    "kind": "archive",
+                }
+            ],
+            NOW,
+        )
+        path = self.work / "data" / "arena" / "twitch.json"
+        path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+        self.result.mkdir(exist_ok=True)
+        (self.result / "changed.txt").write_text("data/arena/twitch.json\n", encoding="utf-8")
+        (self.result / "pr-title.txt").write_text("Refresh Arena video catalog\n", encoding="utf-8")
+        (self.result / "pr-body.md").write_text("Body without secrets.\n", encoding="utf-8")
+        (self.result / "commit-message.txt").write_text("Refresh Arena video catalog\n", encoding="utf-8")
+
+    def test_creates_then_updates_without_pushing_main(self) -> None:
+        self._write_change("100")
+        action = publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
+        self.assertEqual(action, "created")
+        self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+        branch_sha = _git(self.remote, "rev-parse", "arena-catalog/refresh")
+        self.assertNotEqual(branch_sha, self.main_sha)
+        shown = _git(self.work, "show", f"{branch_sha}:data/arena/twitch.json")
+        self.assertIn('"id": "100"', shown)
+        log = self.gh_log.read_text(encoding="utf-8")
+        self.assertIn("pr", log)
+        self.assertIn("create", log)
+        self.assertNotIn("ghp_thismustnotappearanywhere", log)
+        self.prs.write_text(
+            json.dumps(
+                [
+                    {
+                        "number": 41,
+                        "headRefName": "arena-catalog/refresh",
+                        "url": "https://github.com/ferrouslion/ferrouslion.github.io/pull/41",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        _git(self.work, "checkout", "main")
+        self._write_change("200")
+        action = publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
+        self.assertEqual(action, "updated")
+        self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+        self.assertIn(branch_sha, _git(self.work, "merge-base", "--is-ancestor", branch_sha, "origin/arena-catalog/refresh") or branch_sha)
+        # merge-base --is-ancestor exits 0 and prints nothing. Confirm the old commit remains.
+        self.assertEqual(_git(self.work, "merge-base", "--is-ancestor", branch_sha, "origin/arena-catalog/refresh"), "")
+        latest = _git(self.remote, "rev-parse", "arena-catalog/refresh")
+        shown = _git(self.work, "show", f"{latest}:data/arena/twitch.json")
+        self.assertIn('"id": "200"', shown)
+        commands = [json.loads(line) for line in self.gh_log.read_text(encoding="utf-8").splitlines() if line]
+        self.assertTrue(any(cmd[:2] == ["pr", "edit"] and cmd[2] == "41" for cmd in commands))
+
+    def test_rejects_unexpected_path_and_redacts_gh_errors(self) -> None:
+        self.result.mkdir()
+        (self.result / "changed.txt").write_text("index.html\n", encoding="utf-8")
+        with self.assertRaises(PublishError):
+            publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
+        self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+        self._write_change("100")
+        self.env["FAKE_GH_FAIL"] = "1"
+        with self.assertRaises(PublishError) as caught:
+            publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
+        message = str(caught.exception)
+        self.assertNotIn("super-secret-value", message)
+        self.assertNotIn("ghp_abcdefghijklmnopqrstuvwxyz", message)
+        self.assertNotIn("ghp_thismustnotappearanywhere", message)
+        self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+
+
+class RedactTests(unittest.TestCase):
+    def test_patterns(self) -> None:
+        raw = "key=abcdefghi Bearer hunter2 ghp_abcdefghijklmnopqrstuvwxyz x-access-token:secret@"
+        cleaned = redact(raw, ["hunter2-extra"])
+        self.assertNotIn("abcdefghi", cleaned)
+        self.assertNotIn("ghp_", cleaned)
+        self.assertNotIn("x-access-token:secret", cleaned)
+        self.assertIn("(redacted)", cleaned)
+
+
+if __name__ == "__main__":
+    unittest.main()

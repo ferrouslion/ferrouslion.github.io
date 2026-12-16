@@ -1,0 +1,36 @@
+{
+  "platform": "twitch",
+  "login": "ferrouslion",
+  "channelUrl": "https://www.twitch.tv/ferrouslion",
+  "source": "Twitch Helix Get Videos (user login ferrouslion, type=all)",
+  "updatedAt": "2026-12-16T20:35:00Z",
+  "items": [
+    {
+      "id": "2932822430",
+      "title": "Treasure Hunt Wednesday: Map Fragment #3 at Friendship Villa | Fortnite",
+      "publishedAt": "2026-11-18T22:54:52Z",
+      "watchUrl": "https://www.twitch.tv/videos/2932822430",
+      "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/2a1cc543af30d8003b39_ferrouslion_321215938524_1795042487//thumb/thumb0-640x360.jpg",
+      "durationSeconds": null,
+      "kind": "archive"
+    },
+    {
+      "id": "2927811057",
+      "title": "Lil Uzi Vert's Stronghold won't loot itself. - Fortnite Friday",
+      "publishedAt": "2026-11-13T18:41:43Z",
+      "watchUrl": "https://www.twitch.tv/videos/2927811057",
+      "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/40776a561ee6bc4753ec_ferrouslion_322265142490_1794595299//thumb/thumb0-640x360.jpg",
+      "durationSeconds": null,
+      "kind": "archive"
+    },
+    {
+      "id": "2908827287",
+      "title": "Beetlejuice, Beetlejuice, FerrousLion! 🎃 Freddy's got claws, I've got a shotgun | Fortnite Friday",
+      "publishedAt": "2026-10-23T20:31:00Z",
+      "watchUrl": "https://www.twitch.tv/videos/2908827287",
+      "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/e72334a152469a8633f2_ferrouslion_322091854171_1792787455//thumb/thumb0-640x360.jpg",
+      "durationSeconds": null,
+      "kind": "archive"
+    }
+  ]
+}
