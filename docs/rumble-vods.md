@@ -123,9 +123,9 @@ Records that fail those checks are dropped. Card text is set with `textContent` 
 
 ## The Arena catalog
 
-`/arena/` (`arena/index.html`) is the longer stream catalog. It reads `data/arena-vods.json` and lists every valid item, newest first. It does not replace the homepage gallery. The homepage block stays at most three videos.
+`/arena/` (`arena/index.html`) lists Rumble, then Twitch, then YouTube. The Rumble section reads `data/arena-vods.json` and shows every valid item, newest first. It does not replace the homepage gallery. The homepage block stays at most three videos. Twitch and YouTube use `data/arena/twitch.json` and `data/arena/youtube.json`. See [arena-catalog.md](arena-catalog.md).
 
-`videos.json` is the YouTube feed from the update-videos workflow. That workflow does not produce a Rumble list. Do not scrape the channel, and do not add a fetch to the workflow. Append a record by hand after checking it with the oEmbed steps above:
+`videos.json` is the YouTube feed from the update-videos workflow. That workflow does not produce a Rumble list and does not update the Arena catalog. Do not scrape the channel, and do not add a Rumble fetch to that workflow. Append a Rumble record by hand after checking it with the oEmbed steps above:
 
 1. Copy the canonical watch URL.
 2. Confirm `title`, `thumbnail_url`, and `author_name` (`ferrouslion`) with `https://wn0.rumble.com/api/Media/oembed.json?url=<watch URL>`.

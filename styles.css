@@ -970,6 +970,69 @@ footer a:focus-visible {
 .featured-rumble > li { min-width: 0; }
 .rumble-latest { scroll-margin-top: 5rem; }
 
+.arena-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-top: 1.15rem;
+}
+.arena-jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--gold);
+}
+.arena-jump a:hover { color: var(--white); border-bottom-color: var(--white); }
+.arena-platform {
+  scroll-margin-top: 5.5rem;
+}
+.arena-platform + .arena-platform { margin-top: 3.25rem; }
+.arena-platform h2 {
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  margin-bottom: 0.45rem;
+  scroll-margin-top: 5.5rem;
+}
+.arena-platform h2:focus { outline: none; }
+.arena-platform h2:focus-visible { box-shadow: var(--focus); }
+.arena-note {
+  max-width: 40rem;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+.arena-count:empty { display: none; }
+.arena-count { color: var(--muted); font-size: 0.85rem; }
+.arena-channel {
+  color: var(--gold);
+  font-weight: 600;
+}
+.arena-channel:hover { color: var(--white); }
+.arena-more { margin-top: 1.15rem; }
+.arena-more[hidden] { display: none; }
+.arena-facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35rem;
+  align-items: baseline;
+}
+.arena-duration { font-variant-numeric: tabular-nums; }
+.arena-catalog .video-meta h3 { overflow-wrap: anywhere; }
+.arena-catalog .tag {
+  max-width: calc(100% - 1.3rem);
+  line-height: 1.3;
+}
+.arena-jump a:focus-visible,
+.arena-catalog a:focus-visible,
+.arena-channel:focus-visible,
+.arena-empty a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
 .tiktok-card {
   margin-top: 1.15rem;
   border: var(--hairline);

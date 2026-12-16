@@ -625,26 +625,236 @@ function emptyCard(text) {
   return li;
 }
 
-async function loadArenaCatalog() {
-  const root = document.getElementById("arena-catalog");
-  if (!root) return;
-  const dataUrl = root.getAttribute("data-catalog") || "../data/arena-vods.json";
-  let channelUrl = RUMBLE_CHANNEL;
-  let items = [];
-  let failed = false;
-  try {
-    const res = await fetch(dataUrl, { cache: "no-store" });
-    if (!res.ok) throw new Error(String(res.status));
-    const data = await res.json();
-    if (data && typeof data === "object" && !Array.isArray(data)) {
-      const channel = rumbleHttpsURL(data.channelUrl);
-      if (channel) channelUrl = channel.href;
-      if (Array.isArray(data.items)) items = data.items.map(validRumbleItem).filter(Boolean);
-    }
-  } catch {
-    failed = true;
-    items = [];
+// Arena page only (#rumble, #twitch, #youtube). Homepage galleries do not use these nodes.
+const ARENA_PAGE_SIZE = 12;
+
+const ARENA_SPECS = {
+  rumble: {
+    name: "Rumble",
+    watch: "Watch on Rumble",
+    empty: "No Rumble videos to show yet.",
+    failed: "The Rumble catalog could not be loaded.",
+  },
+  twitch: {
+    name: "Twitch",
+    watch: "Watch on Twitch",
+    empty: "No Twitch videos to show yet. Past broadcasts are only available for a limited time.",
+    failed: "The Twitch catalog could not be loaded.",
+  },
+  youtube: {
+    name: "YouTube",
+    watch: "Watch on YouTube",
+    empty: "No YouTube videos to show yet.",
+    failed: "The YouTube catalog could not be loaded.",
+  },
+};
+
+const CHICAGO_CATALOG = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+function formatCatalogDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return CHICAGO_CATALOG.format(d) + " CT";
+}
+
+function formatDuration(seconds) {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) return "";
+  const total = Math.round(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const parts = [];
+  if (hours) parts.push(hours + "h");
+  if (minutes) parts.push(minutes + "m");
+  if (secs || parts.length === 0) parts.push(secs + "s");
+  return parts.join(" ");
+}
+
+function arenaBadge(platform, kind) {
+  if (platform === "twitch") {
+    if (kind === "archive") return "Past broadcast";
+    if (kind === "highlight") return "Highlight";
+    if (kind === "upload") return "Upload";
+    return "";
   }
+  if (platform === "youtube") {
+    if (kind === "short") return "Short";
+    if (kind === "live") return "Live replay";
+    return "";
+  }
+  return "";
+}
+
+function catalogChannel(platform, value, fallback) {
+  const url = httpsURL(typeof value === "string" ? value : "");
+  if (!url) return fallback;
+  const host = url.hostname.toLowerCase();
+  if (platform === "rumble" && host === "rumble.com") return url.href;
+  if (platform === "twitch" && (host === "twitch.tv" || host === "www.twitch.tv")) return url.href;
+  if (platform === "youtube" && (host === "youtube.com" || host === "www.youtube.com" || host === "youtu.be")) return url.href;
+  return fallback;
+}
+
+function youtubeWatchURL(value, id) {
+  const url = httpsURL(value);
+  if (!url) return null;
+  const host = url.hostname.toLowerCase();
+  if (host === "youtu.be") {
+    const pathId = url.pathname.replace(/^\//, "").split("/")[0];
+    return pathId === id ? url : null;
+  }
+  if (host !== "www.youtube.com" && host !== "youtube.com") return null;
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (parts[0] === "shorts" && parts[1] === id) return url;
+  if (parts[0] === "watch" && url.searchParams.get("v") === id) return url;
+  return null;
+}
+
+function twitchWatchURL(value, id) {
+  const url = httpsURL(value);
+  if (!url) return null;
+  const host = url.hostname.toLowerCase();
+  if (host !== "www.twitch.tv" && host !== "twitch.tv") return null;
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (parts[0] === "videos" && parts[1] === id) return url;
+  return null;
+}
+
+function validCatalogItem(item, platform) {
+  if (platform === "rumble") return validRumbleItem(item);
+  if (!item || typeof item !== "object") return null;
+  const id = typeof item.id === "string" ? item.id.trim() : "";
+  const title = typeof item.title === "string" ? item.title.trim() : "";
+  if (!id || !title) return null;
+  const publishedAt = typeof item.publishedAt === "string" ? item.publishedAt.trim() : "";
+  if (!PUBLISHED_AT.test(publishedAt)) return null;
+  const published = new Date(publishedAt);
+  if (Number.isNaN(published.getTime())) return null;
+  const watch = platform === "twitch" ? twitchWatchURL(item.watchUrl, id) : youtubeWatchURL(item.watchUrl, id);
+  if (!watch) return null;
+  const allowed = platform === "twitch"
+    ? { archive: true, highlight: true, upload: true }
+    : { video: true, live: true, short: true };
+  const kind = typeof item.kind === "string" ? item.kind : "";
+  if (!allowed[kind]) return null;
+  const record = {
+    id,
+    title,
+    publishedAt,
+    publishedTime: published.getTime(),
+    watchUrl: watch.href,
+    kind,
+  };
+  if (Object.prototype.hasOwnProperty.call(item, "thumbnailUrl") && item.thumbnailUrl != null && item.thumbnailUrl !== "") {
+    const thumb = httpsURL(item.thumbnailUrl);
+    if (!thumb) return null;
+    record.thumbnailUrl = thumb.href;
+  }
+  if (Object.prototype.hasOwnProperty.call(item, "durationSeconds") && item.durationSeconds != null && item.durationSeconds !== "") {
+    const duration = item.durationSeconds;
+    if (typeof duration !== "number" || !Number.isFinite(duration) || duration < 0) return null;
+    record.durationSeconds = duration;
+  }
+  return record;
+}
+
+function arenaCard(item, spec, platform) {
+  const li = document.createElement("li");
+  const link = document.createElement("a");
+  link.className = "card video-card hairline hairline-hover rumble-card";
+  link.href = item.watchUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+
+  const thumb = document.createElement("div");
+  thumb.className = "video-thumb";
+  if (item.thumbnailUrl) {
+    const img = document.createElement("img");
+    img.alt = "Thumbnail for " + item.title;
+    img.width = 640;
+    img.height = 360;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener("error", () => {
+      thumb.classList.add("is-fallback");
+      img.remove();
+    });
+    img.src = item.thumbnailUrl;
+    thumb.append(img);
+  } else {
+    thumb.classList.add("is-fallback");
+  }
+  thumb.append(playGlyph());
+  const badge = arenaBadge(platform, item.kind);
+  if (badge) {
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = badge;
+    thumb.append(tag);
+  }
+
+  const meta = document.createElement("div");
+  meta.className = "video-meta";
+  const title = document.createElement("h3");
+  title.textContent = item.title;
+  const facts = document.createElement("p");
+  facts.className = "arena-facts";
+  const time = document.createElement("time");
+  time.dateTime = item.publishedAt;
+  time.textContent = formatCatalogDate(item.publishedAt);
+  facts.append(time);
+  const durationLabel = formatDuration(item.durationSeconds);
+  if (durationLabel) {
+    const sep = document.createElement("span");
+    sep.setAttribute("aria-hidden", "true");
+    sep.textContent = "·";
+    const duration = document.createElement("span");
+    duration.className = "arena-duration";
+    const durationName = document.createElement("span");
+    durationName.className = "sr-only";
+    durationName.textContent = "Duration ";
+    duration.append(durationName, document.createTextNode(durationLabel));
+    facts.append(sep, duration);
+  }
+  const action = document.createElement("p");
+  action.className = "rumble-watch";
+  action.append(document.createTextNode(spec.watch));
+  const opened = document.createElement("span");
+  opened.className = "sr-only";
+  opened.textContent = " (opens in a new tab)";
+  action.append(opened);
+  meta.append(title, facts, action);
+  link.append(thumb, meta);
+  li.append(link);
+  return li;
+}
+
+function arenaEmpty(message, channelUrl, channelLabel) {
+  const li = document.createElement("li");
+  li.className = "card hairline rumble-empty arena-empty";
+  const note = document.createElement("p");
+  note.textContent = message;
+  const link = document.createElement("a");
+  link.href = channelUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.append(document.createTextNode(channelLabel));
+  const opened = document.createElement("span");
+  opened.className = "sr-only";
+  opened.textContent = " (opens in a new tab)";
+  link.append(opened);
+  li.append(note, link);
+  return li;
+}
+
+function uniqueCatalog(items) {
   items.sort((a, b) => b.publishedTime - a.publishedTime || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const seenId = new Set();
   const seenUrl = new Set();
@@ -655,22 +865,80 @@ async function loadArenaCatalog() {
     seenUrl.add(item.watchUrl);
     unique.push(item);
   }
-  if (!unique.length) {
-    const li = document.createElement("li");
-    li.className = "card hairline rumble-empty";
-    const note = document.createElement("p");
-    note.textContent = failed ? "The stream catalog could not be loaded." : "No Rumble videos to show yet.";
-    const link = document.createElement("a");
-    link.href = channelUrl;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Visit Rumble channel";
-    li.append(note, link);
-    root.replaceChildren(li);
-  } else {
-    root.replaceChildren(...unique.map(rumbleCard));
+  return unique;
+}
+
+async function loadArenaSection(root) {
+  const platform = root.getAttribute("data-arena-platform");
+  const spec = ARENA_SPECS[platform];
+  if (!spec) return;
+  const fallback = root.getAttribute("data-channel") || "";
+  let channelUrl = catalogChannel(platform, fallback, fallback);
+  const channelLabel = spec.name + " channel";
+  const countEl = document.getElementById(root.getAttribute("data-count") || "");
+  const moreBtn = document.getElementById(root.getAttribute("data-more") || "");
+  let items = [];
+  let failed = false;
+  try {
+    const dataUrl = root.getAttribute("data-catalog");
+    if (!dataUrl) throw new Error("missing catalog");
+    const res = await fetch(dataUrl, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.items)) {
+      throw new Error("invalid catalog");
+    }
+    channelUrl = catalogChannel(platform, data.channelUrl, channelUrl);
+    items = data.items.map((item) => validCatalogItem(item, platform)).filter(Boolean);
+  } catch {
+    failed = true;
+    items = [];
   }
+  const unique = failed ? [] : uniqueCatalog(items);
+  if (countEl) {
+    countEl.textContent = !failed && unique.length
+      ? (unique.length === 1 ? "1 video" : unique.length + " videos")
+      : "";
+  }
+  if (!unique.length) {
+    root.setAttribute("aria-live", "polite");
+    root.replaceChildren(arenaEmpty(failed ? spec.failed : spec.empty, channelUrl, channelLabel));
+    if (moreBtn) moreBtn.hidden = true;
+    root.setAttribute("aria-busy", "false");
+    return;
+  }
+  root.setAttribute("aria-live", "off");
+  let shown = Math.min(ARENA_PAGE_SIZE, unique.length);
+  const paint = () => {
+    root.replaceChildren(...unique.slice(0, shown).map((item) => arenaCard(item, spec, platform)));
+    if (!moreBtn) return;
+    const remaining = unique.length - shown;
+    if (remaining > 0) {
+      moreBtn.hidden = false;
+      moreBtn.textContent = "Show more";
+      moreBtn.setAttribute("aria-label", "Show more " + spec.name + " videos, " + remaining + " remaining");
+    } else {
+      moreBtn.hidden = true;
+    }
+  };
+  if (moreBtn && moreBtn.dataset.bound !== "true") {
+    moreBtn.dataset.bound = "true";
+    moreBtn.addEventListener("click", () => {
+      const before = shown;
+      shown = Math.min(unique.length, shown + ARENA_PAGE_SIZE);
+      paint();
+      const next = root.querySelectorAll("a")[before];
+      if (next) next.focus();
+    });
+  }
+  paint();
   root.setAttribute("aria-busy", "false");
+}
+
+function loadArenaCatalog() {
+  document.querySelectorAll("[data-arena-platform]").forEach((root) => {
+    loadArenaSection(root);
+  });
 }
 
 function setupHeader() {

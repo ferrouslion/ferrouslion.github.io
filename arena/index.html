@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Arena | FerrousLion</title>
-  <meta name="description" content="FerrousLion stream recordings on Rumble, newest first. The homepage keeps the three latest.">
+  <meta name="description" content="FerrousLion recordings on Rumble, Twitch, and YouTube, newest first.">
   <meta name="theme-color" content="#0B0908">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="FerrousLion">
   <meta property="og:title" content="The Arena | FerrousLion">
-  <meta property="og:description" content="Stream recordings from Rumble, newest first.">
+  <meta property="og:description" content="Rumble, Twitch, and YouTube recordings, newest first.">
   <meta property="og:url" content="https://ferrouslion.com/arena/">
   <link rel="canonical" href="https://ferrouslion.com/arena/">
   <link rel="icon" href="../favicon.ico">
@@ -82,17 +82,47 @@
       <div class="wrap">
         <div class="section-head">
           <p class="kicker">The Arena</p>
-          <h1 id="arena-title">Stream catalog</h1>
-          <p class="lead">Rumble stream recordings, newest first. The homepage keeps the three latest.</p>
+          <h1 id="arena-title">Video catalog</h1>
+          <p class="lead">Rumble, Twitch, and YouTube recordings, newest first in each list. The homepage keeps the three latest Rumble videos.</p>
+          <nav class="arena-jump" aria-label="Catalog sections">
+            <a href="#rumble">Rumble</a>
+            <a href="#twitch">Twitch</a>
+            <a href="#youtube">YouTube</a>
+          </nav>
           <div class="live-links">
-            <a class="btn btn-primary" href="https://rumble.com/user/ferrouslion" target="_blank" rel="noopener noreferrer">Rumble channel</a>
             <a class="btn btn-secondary" href="../index.html#live">Weekly schedule</a>
           </div>
         </div>
         <noscript>
-          <p>The stream catalog needs JavaScript. The same recordings are on <a href="https://rumble.com/user/ferrouslion">the Rumble channel</a>.</p>
+          <p>The video catalog needs JavaScript. The same recordings are on <a href="https://rumble.com/user/ferrouslion">Rumble</a>, <a href="https://www.twitch.tv/ferrouslion">Twitch</a>, and <a href="https://www.youtube.com/@ferrouslion">YouTube</a>.</p>
         </noscript>
-        <ul class="video-grid featured-rumble" id="arena-catalog" data-catalog="../data/arena-vods.json" aria-live="polite" aria-busy="true"></ul>
+
+        <section class="arena-platform" aria-labelledby="rumble">
+          <h2 id="rumble" tabindex="-1">Rumble</h2>
+          <p class="arena-note">Recordings added by hand. Newest first.</p>
+          <p class="arena-count" id="arena-rumble-count"></p>
+          <p><a class="arena-channel" href="https://rumble.com/user/ferrouslion" target="_blank" rel="noopener noreferrer">Rumble channel<span class="sr-only"> (opens in a new tab)</span></a></p>
+          <ul class="video-grid featured-rumble arena-catalog" id="arena-rumble" data-arena-platform="rumble" data-catalog="../data/arena-vods.json" data-channel="https://rumble.com/user/ferrouslion" data-count="arena-rumble-count" data-more="arena-rumble-more" aria-labelledby="rumble" aria-live="polite" aria-busy="true"></ul>
+          <button type="button" class="btn btn-secondary arena-more" id="arena-rumble-more" aria-controls="arena-rumble" hidden>Show more Rumble videos</button>
+        </section>
+
+        <section class="arena-platform" aria-labelledby="twitch">
+          <h2 id="twitch" tabindex="-1">Twitch</h2>
+          <p class="arena-note">Past broadcasts, highlights, and uploads that are still available. Newest first.</p>
+          <p class="arena-count" id="arena-twitch-count"></p>
+          <p><a class="arena-channel" href="https://www.twitch.tv/ferrouslion" target="_blank" rel="noopener noreferrer">Twitch channel<span class="sr-only"> (opens in a new tab)</span></a></p>
+          <ul class="video-grid featured-rumble arena-catalog" id="arena-twitch" data-arena-platform="twitch" data-catalog="../data/arena/twitch.json" data-channel="https://www.twitch.tv/ferrouslion" data-count="arena-twitch-count" data-more="arena-twitch-more" aria-labelledby="twitch" aria-live="polite" aria-busy="true"></ul>
+          <button type="button" class="btn btn-secondary arena-more" id="arena-twitch-more" aria-controls="arena-twitch" hidden>Show more Twitch videos</button>
+        </section>
+
+        <section class="arena-platform" aria-labelledby="youtube">
+          <h2 id="youtube" tabindex="-1">YouTube</h2>
+          <p class="arena-note">Public uploads, including shorts and live replays. Newest first.</p>
+          <p class="arena-count" id="arena-youtube-count"></p>
+          <p><a class="arena-channel" href="https://www.youtube.com/@ferrouslion" target="_blank" rel="noopener noreferrer">YouTube channel<span class="sr-only"> (opens in a new tab)</span></a></p>
+          <ul class="video-grid featured-rumble arena-catalog" id="arena-youtube" data-arena-platform="youtube" data-catalog="../data/arena/youtube.json" data-channel="https://www.youtube.com/@ferrouslion" data-count="arena-youtube-count" data-more="arena-youtube-more" aria-labelledby="youtube" aria-live="polite" aria-busy="true"></ul>
+          <button type="button" class="btn btn-secondary arena-more" id="arena-youtube-more" aria-controls="arena-youtube" hidden>Show more YouTube videos</button>
+        </section>
       </div>
     </section>
   </main>

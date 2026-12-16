@@ -1,0 +1,95 @@
+# Arena video catalog
+
+`/arena/` lists recordings in three sections, in this order: Rumble, Twitch, YouTube. Each section is newest first. TikTok and X are not sections. They can be added later. They are not built, and nothing here calls them.
+
+The homepage Rumble gallery is separate. It still reads the inline block in `index.html` and shows at most three videos. The homepage YouTube and Twitch rows still read root `videos.json` and root `twitch.json` from the update-videos workflow. This catalog does not change those files.
+
+## Rumble
+
+Source: `data/arena-vods.json`.
+
+Rumble has no official public video-listing API. The owner's Rumble Live Stream API returns follower, subscription, and gift totals, plus current livestreams. It does not return past videos. oEmbed (`https://rumble.com/api/Media/oembed.json?url=<watch url>`) works for one known watch URL. It is not a catalog.
+
+The Rumble section reads `data/arena-vods.json` as it already exists. Do not rename it, delete it, or replace it with another file. Add a video by hand, or run **Add New Rumble VOD**. See [rumble-vods.md](rumble-vods.md). The Arena refresh workflow does not fetch Rumble.
+
+## Twitch
+
+Source: `data/arena/twitch.json`.
+
+API: Helix Get Videos for login `ferrouslion`, `type=all` (archive, highlight, and upload), 100 per page, following the pagination cursor. The list is whatever Helix returns on the last successful run. Past broadcasts expire, so a video that leaves Helix is dropped the next time the fetch succeeds. A successful empty list replaces the file. A failed call leaves the file as it is.
+
+Secrets: `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`. Both are already repository secrets (the update-videos workflow uses them). The workflow uses the client-credentials grant. It does not store the access token.
+
+The file was seeded from the three archives in root `twitch.json`. Durations are null until a successful Helix run fills them in. Root `twitch.json` stays the homepage feed of three archives. Do not point the homepage at the Arena file.
+
+Helix `thumbnail_url` values contain `%{width}` and `%{height}`. The workflow replaces those with `640` and `360`. An empty thumbnail (the video is still processing) is stored as null, and the page shows the crest.
+
+## YouTube
+
+Source: `data/arena/youtube.json`.
+
+API: YouTube Data API v3. `playlistItems` reads the uploads playlist `UUpGXjtF4LLnHf9ES3fNwSQQ` (channel `UCpGXjtF4LLnHf9ES3fNwSQQ`). `videos.list` supplies duration, privacy, and live status.
+
+Secret: `YOUTUBE_API_KEY`. This repository secret is not set yet. The owner adds it. Until then the workflow logs a notice and leaves the file unchanged.
+
+The seed file is the public catalog fetched on 2026-12-16: 22 videos (16 shorts, 3 live replays, 3 regular videos). One stale upcoming placeholder (`IORxaSIF3mA`) is not included.
+
+A video is omitted when `liveBroadcastContent` is `live` or `upcoming`, or when it is not public. Kinds:
+
+- `live`: a completed livestream (`liveStreamingDetails` has an actual start or end, and the video is not live now or upcoming).
+- `short`: not a livestream, and either the duration is 60 seconds or less, or the duration is 180 seconds or less and the title or description contains `#shorts`.
+- `video`: every other public upload.
+
+Thumbnails are `https://i.ytimg.com/vi/<id>/hqdefault.jpg`. Shorts link to `https://www.youtube.com/shorts/<id>`. Other videos link to `https://www.youtube.com/watch?v=<id>`.
+
+## Refresh
+
+Workflow: `.github/workflows/update-arena-catalog.yml`.
+
+It runs on `workflow_dispatch`, and every day at 12:00 UTC. That is 6:00 AM US Central during standard time and 7:00 AM US Central during daylight time.
+
+The job checks out `main`, fetches Twitch and YouTube, and if a file changed opens or updates one pull request from `arena-catalog/refresh`. It does not merge. It does not push to `main`. Each platform is independent. Missing secrets or a failed request skip that platform, leave its file unchanged, and the job still exits 0.
+
+The workflow does not print secret values. The YouTube key is a query parameter, so errors from that call are not logged with the request URL.
+
+Permissions on that workflow: `contents: write` and `pull-requests: write`.
+
+Opening the pull request uses the same repository setting as Add New Rumble VOD: Actions must be allowed to create pull requests. This workflow does not change repository settings. Pull requests opened by the workflow's `GITHUB_TOKEN` may not start other workflows. The publish step validates the catalog files before it commits.
+
+`update-videos.yml` is a different workflow. It still updates root `videos.json` and root `twitch.json`, and it can push those files to `main`. The Arena workflow does not edit it.
+
+## Checks
+
+`.github/workflows/arena-catalog-checks.yml` runs `scripts/arena_catalog/run_checks.sh` when a pull request or push touches the catalog data, the Arena page, `site.js`, these scripts, or the workflow files. The script is standard-library unit tests plus a validator for:
+
+- `data/arena-vods.json`
+- `data/arena/twitch.json`
+- `data/arena/youtube.json`
+
+URLs are parsed and compared. They are not fetched.
+
+## Page
+
+Jump links near the top go to `#rumble`, `#twitch`, and `#youtube`. Section headings are `h2`. Video titles are `h3`. Dates render in America/Chicago with a CT label. A section shows 12 videos, then a Show more button. Images are lazy-loaded and sit in a 16:9 frame. An empty section, or a section whose file fails to load, links to that channel:
+
+- Rumble: `https://rumble.com/user/ferrouslion`
+- Twitch: `https://www.twitch.tv/ferrouslion`
+- YouTube: `https://www.youtube.com/@ferrouslion`
+
+## Item fields
+
+Twitch and YouTube items use `id`, `title`, `publishedAt` (ISO UTC), `watchUrl`, `thumbnailUrl` (or null), `durationSeconds` (or null), and `kind`.
+
+Rumble items stay in the shape `data/arena-vods.json` already uses. They do not need `kind`.
+
+`kind` for Twitch is `archive`, `highlight`, or `upload`. On the page those read Past broadcast, Highlight, and Upload. YouTube `kind` is `video`, `live`, or `short`. The page badges live replays and shorts. A regular YouTube video has no badge.
+
+## Secrets
+
+| Name | Status |
+| --- | --- |
+| `TWITCH_CLIENT_ID` | Already a repository secret |
+| `TWITCH_CLIENT_SECRET` | Already a repository secret |
+| `YOUTUBE_API_KEY` | The owner adds this before YouTube can refresh |
+
+Names only. Do not commit values.
