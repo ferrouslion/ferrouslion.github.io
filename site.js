@@ -282,6 +282,103 @@ function loadFeaturedRumble() {
   root.replaceChildren(...(shown.length ? shown.map(rumbleCard) : [rumbleEmpty(channelUrl)]));
 }
 
+function setFeaturedText(el, text) {
+  if (!el || typeof text !== "string" || !text.trim()) return;
+  el.textContent = text;
+}
+
+function newestFeaturedRumbleTitle() {
+  const dataEl = document.getElementById("featured-rumble-data");
+  if (!dataEl) return "";
+  let items = [];
+  try {
+    const data = JSON.parse(dataEl.textContent);
+    if (data && typeof data === "object" && !Array.isArray(data) && Array.isArray(data.items)) {
+      items = data.items.map(validRumbleItem).filter(Boolean);
+    }
+  } catch {
+    return "";
+  }
+  items.sort((a, b) => b.publishedTime - a.publishedTime || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const seenId = new Set();
+  const seenUrl = new Set();
+  for (const item of items) {
+    if (seenId.has(item.id) || seenUrl.has(item.watchUrl)) continue;
+    seenId.add(item.id);
+    seenUrl.add(item.watchUrl);
+    return item.title;
+  }
+  return "";
+}
+
+function featuredAlbumLine(release) {
+  if (!release || release.releaseKind !== "album" || !Array.isArray(release.tracks)) return "";
+  const rows = [];
+  for (let index = 0; index < release.tracks.length; index++) {
+    const track = release.tracks[index];
+    if (!track || typeof track !== "object") return "";
+    if (track.example === true) continue;
+    const title = typeof track.title === "string" ? track.title.trim() : "";
+    const number = track.trackNumber;
+    if (!title || typeof number !== "number" || !Number.isInteger(number) || number < 1) return "";
+    rows.push({ title, number, index });
+  }
+  if (!rows.length) return "";
+  rows.sort((a, b) => a.number - b.number || a.index - b.index);
+  return "Album on the site player: " + rows.map((row) => row.title).join(", ") + ".";
+}
+
+async function loadFeaturedYoutubeTitle(titleEl) {
+  if (!titleEl) return;
+  try {
+    const res = await fetch("./videos.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const videos = await res.json();
+    const items = prepareFeed(videos, 1);
+    const title = items[0] && items[0].title;
+    setFeaturedText(titleEl, title);
+  } catch {
+    // Hand-typed card text stays.
+  }
+}
+
+async function loadFeaturedMusic(titleEl, noteEl) {
+  try {
+    const res = await fetch("./music/catalog.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const catalog = await res.json();
+    if (!catalog || typeof catalog !== "object" || Array.isArray(catalog) || !Array.isArray(catalog.releases)) return;
+    let release = null;
+    for (const row of catalog.releases) {
+      if (!row || typeof row !== "object" || row.status !== "published") continue;
+      if (typeof row.title !== "string" || !row.title.trim()) continue;
+      release = row;
+      break;
+    }
+    if (!release) return;
+    setFeaturedText(titleEl, release.title.trim());
+    const line = featuredAlbumLine(release);
+    if (line) setFeaturedText(noteEl, line);
+  } catch {
+    // Hand-typed card text stays.
+  }
+}
+
+// Homepage Featured row. Each card keeps its hand-typed text when that
+// source is missing or invalid. Pages without #featured do nothing.
+async function loadFeaturedRow() {
+  if (!document.getElementById("featured")) return;
+  try {
+    setFeaturedText(document.getElementById("featured-vod-title"), newestFeaturedRumbleTitle());
+    await Promise.all([
+      loadFeaturedYoutubeTitle(document.getElementById("featured-youtube-title")),
+      loadFeaturedMusic(document.getElementById("featured-music-title"), document.getElementById("featured-music-note")),
+    ]);
+  } catch {
+    // Hand-typed card text stays.
+  }
+}
+
 const SUNO_HOSTS = new Set(["suno.com", "www.suno.com"]);
 
 function sunoHttpsURL(value) {
@@ -611,6 +708,7 @@ setupHeader();
 setupSpecialStream();
 loadVideos();
 loadFeaturedRumble();
+loadFeaturedRow();
 loadArenaCatalog();
 loadSunoMusic();
 loadTwitch();
