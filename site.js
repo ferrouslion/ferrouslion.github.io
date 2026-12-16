@@ -528,6 +528,54 @@ function emptyCard(text) {
   return li;
 }
 
+async function loadArenaCatalog() {
+  const root = document.getElementById("arena-catalog");
+  if (!root) return;
+  const dataUrl = root.getAttribute("data-catalog") || "../data/arena-vods.json";
+  let channelUrl = RUMBLE_CHANNEL;
+  let items = [];
+  let failed = false;
+  try {
+    const res = await fetch(dataUrl, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      const channel = rumbleHttpsURL(data.channelUrl);
+      if (channel) channelUrl = channel.href;
+      if (Array.isArray(data.items)) items = data.items.map(validRumbleItem).filter(Boolean);
+    }
+  } catch {
+    failed = true;
+    items = [];
+  }
+  items.sort((a, b) => b.publishedTime - a.publishedTime || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const seenId = new Set();
+  const seenUrl = new Set();
+  const unique = [];
+  for (const item of items) {
+    if (seenId.has(item.id) || seenUrl.has(item.watchUrl)) continue;
+    seenId.add(item.id);
+    seenUrl.add(item.watchUrl);
+    unique.push(item);
+  }
+  if (!unique.length) {
+    const li = document.createElement("li");
+    li.className = "card hairline rumble-empty";
+    const note = document.createElement("p");
+    note.textContent = failed ? "The stream catalog could not be loaded." : "No Rumble videos to show yet.";
+    const link = document.createElement("a");
+    link.href = channelUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Visit Rumble channel";
+    li.append(note, link);
+    root.replaceChildren(li);
+  } else {
+    root.replaceChildren(...unique.map(rumbleCard));
+  }
+  root.setAttribute("aria-busy", "false");
+}
+
 function setupHeader() {
   const header = document.querySelector(".header");
   const toggle = document.querySelector(".menu-btn");
@@ -563,6 +611,7 @@ setupHeader();
 setupSpecialStream();
 loadVideos();
 loadFeaturedRumble();
+loadArenaCatalog();
 loadSunoMusic();
 loadTwitch();
 setupTikTok();

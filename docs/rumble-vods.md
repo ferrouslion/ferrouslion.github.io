@@ -120,3 +120,17 @@ The example `id` is an embed id. It intentionally does not match `v7hxibq` in th
 - `channelUrl`: `https` on `rumble.com`. “View all videos” and the empty-state “Visit Rumble channel” link use it.
 
 Records that fail those checks are dropped. Card text is set with `textContent` and attributes, not `innerHTML`.
+
+## The Arena catalog
+
+`/arena/` (`arena/index.html`) is the longer stream catalog. It reads `data/arena-vods.json` and lists every valid item, newest first. It does not replace the homepage gallery. The homepage block stays at most three videos.
+
+`videos.json` is the YouTube feed from the update-videos workflow. That workflow does not produce a Rumble list. Do not scrape the channel, and do not add a fetch to the workflow. Append a record by hand after checking it with the oEmbed steps above:
+
+1. Copy the canonical watch URL.
+2. Confirm `title`, `thumbnail_url`, and `author_name` (`ferrouslion`) with `https://wn0.rumble.com/api/Media/oembed.json?url=<watch URL>`.
+3. Copy `pubDate` from the public embed page named in that oEmbed `html`. If a field cannot be verified, leave it out.
+4. Add one object to `items` in `data/arena-vods.json`. Use the same fields as the homepage block. The page sorts by `publishedAt`, so the new object can go at the end.
+5. Leave `index.html` alone unless this video is also one of the three newest on the homepage.
+
+The file is seeded with the Rumble VOD records this site has published in the homepage gallery, including ones later rotated off that three-item list. A fresh oEmbed call is still required before adding anything that is not already one of those records.
