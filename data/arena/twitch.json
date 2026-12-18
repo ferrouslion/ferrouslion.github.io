@@ -3,7 +3,7 @@
   "login": "ferrouslion",
   "channelUrl": "https://www.twitch.tv/ferrouslion",
   "source": "Twitch Helix Get Videos (user login ferrouslion, type=all)",
-  "updatedAt": "2026-12-16T20:35:00Z",
+  "updatedAt": "2026-12-17T17:26:19Z",
   "items": [
     {
       "id": "2932822430",
@@ -11,7 +11,7 @@
       "publishedAt": "2026-11-18T22:54:52Z",
       "watchUrl": "https://www.twitch.tv/videos/2932822430",
       "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/2a1cc543af30d8003b39_ferrouslion_321215938524_1795042487//thumb/thumb0-640x360.jpg",
-      "durationSeconds": null,
+      "durationSeconds": 3864,
       "kind": "archive"
     },
     {
@@ -20,7 +20,7 @@
       "publishedAt": "2026-11-13T18:41:43Z",
       "watchUrl": "https://www.twitch.tv/videos/2927811057",
       "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/40776a561ee6bc4753ec_ferrouslion_322265142490_1794595299//thumb/thumb0-640x360.jpg",
-      "durationSeconds": null,
+      "durationSeconds": 4954,
       "kind": "archive"
     },
     {
@@ -29,8 +29,17 @@
       "publishedAt": "2026-10-23T20:31:00Z",
       "watchUrl": "https://www.twitch.tv/videos/2908827287",
       "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/e72334a152469a8633f2_ferrouslion_322091854171_1792787455//thumb/thumb0-640x360.jpg",
-      "durationSeconds": null,
+      "durationSeconds": 941,
       "kind": "archive"
+    },
+    {
+      "id": "2135561780",
+      "title": "Highlight: Horizon Forbidden West",
+      "publishedAt": "2024-05-02T19:14:45Z",
+      "watchUrl": "https://www.twitch.tv/videos/2135561780",
+      "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/b2ae8758d7caa3b82a1f_ferrouslion_66244945666_6212346728//thumb/thumb2135561780-640x360.jpg",
+      "durationSeconds": 366,
+      "kind": "highlight"
     }
   ]
 }
