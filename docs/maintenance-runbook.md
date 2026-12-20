@@ -1,0 +1,107 @@
+# ferrouslion.com maintenance runbook
+
+Practical steps for routine changes to the public site in this repository. The site is static HTML, CSS, and JavaScript served by GitHub Pages. There is no build step.
+
+## Rules for every change
+
+- Never push directly to `main`. Work on a branch and open a pull request.
+- A pull request is merged only after FerrousLion approves that specific pull request by number and exact head SHA, in his own words. If the head SHA changes after approval, ask again.
+- Merging to `main` publishes the site through GitHub Pages. Do not merge or deploy without that approval.
+- Keep HTML entities (`&amp;`, `&mdash;`, and so on) as they are. Edit files locally with git rather than through tools that rewrite entities.
+- Do not edit `.github/workflows/update-videos.yml`.
+
+## Weekly schedule update
+
+The permanent weekly schedule is the grid in `index.html`, in the schedule section (`#live`):
+
+| Day | Time |
+| --- | --- |
+| Monday | 5:30–7:30 PM CT |
+| Tuesday | 5:30–7:30 PM CT |
+| Thursday | 5:30–7:30 PM CT |
+| Friday · Fortnite Fridays | 12:00 noon–2:00 PM CT |
+
+1. Change the grid only when FerrousLion approves a permanent schedule change. A one-off cancellation or special does not change the grid; use a notice instead (next section).
+2. Edit only the affected `<li class="card hairline schedule-slot">` entries.
+3. Open a pull request and wait for approval by number and exact head SHA.
+
+The same weekly pass compares the three newest Rumble VODs with the homepage gallery. See [rumble-vods.md](rumble-vods.md).
+
+## Holiday and one-off cancellation notices
+
+Notices are date-gated articles in `index.html`, placed just before the schedule grid, inside the block marked `SCHEDULE NOTICE`.
+
+```html
+<article class="card hairline schedule-special" id="schedule-special" data-date="YYYY-MM-DD" hidden>
+  <p class="kicker">Schedule change</p>
+  <h3>Heading for the notice</h3>
+  <p>What changes, and when the regular schedule resumes.</p>
+</article>
+```
+
+- `data-date` is the last day the notice shows, in America/Chicago, written `YYYY-MM-DD`. For a one-day cancellation it is that day. For a multi-day break it is the last day of the break. The notice hides itself from the next Chicago day on.
+- Optional `data-start="YYYY-MM-DD"` is the first Chicago day the notice shows, when it must not appear before an earlier notice ends.
+- Several `.schedule-special` articles can sit side by side. Give `id="schedule-special"` to the current notice only.
+- The script that shows and hides notices is `setupSpecialStream()` in `site.js`.
+- Leave the permanent weekly grid unchanged.
+- Expired notice articles stay hidden. They can be removed in a later approved pull request.
+- Thanksgiving Day, Christmas Day, and Easter Sunday are always canceled (standing note under the grid).
+
+## Page structure and navigation
+
+The header menu has nine items on every page:
+
+| Menu item | Target |
+| --- | --- |
+| Home | `/` (`index.html#top`) |
+| About | `index.html#about` |
+| The Arena | `/arena/` (`arena/index.html`) |
+| Music | `index.html#music` |
+| The Forge | `/forge/` (`forge/index.html`) |
+| Game Day | `/gameday/` (`gameday/index.html`) |
+| The Den | `index.html#den` (section `#community`) |
+| Store | `/store/` (`store/index.html`) |
+| Connect | `index.html#connect` (the footer) |
+
+Key files:
+
+- `index.html`: homepage, including the hero, About, schedule, Videos (`#videos`), the music player, and The Den.
+- `arena/index.html`: The Arena video catalog (Rumble, Twitch, YouTube).
+- `forge/index.html`, `gameday/index.html`, `store/index.html`: section pages.
+- `404.html`: redirects unknown paths to the homepage.
+- `site.js`: header and mobile menu, schedule notices, homepage video rows, Featured row, and the Arena catalog.
+- `styles.css`: all styling.
+- `sitemap.xml`: lists `/`, `/arena/`, `/store/`, `/forge/`, and `/gameday/`. Add a new standalone page here. `robots.txt` points to it.
+- `music/catalog.json`: music release data. See [suno-music.md](suno-music.md).
+
+Link rules:
+
+- The hero **Watch Live** button links to `https://rumble.com/user/ferrouslion/live`.
+- Every other Rumble link goes to the channel page, `https://rumble.com/user/ferrouslion`.
+
+## Video and feed workflows
+
+All workflows are in `.github/workflows/`.
+
+| Workflow file | Name | What it does |
+| --- | --- | --- |
+| `add-rumble-vod.yml` | Add New Rumble VOD | Manual (`workflow_dispatch`). Adds one Rumble VOD from the values typed in and opens a pull request. Does not contact Rumble and does not merge. |
+| `rumble-vod-checks.yml` | Rumble VOD checks | On pull requests that touch `index.html` or `scripts/**`, runs `scripts/rumble_vods/run_checks.sh`. |
+| `update-arena-catalog.yml` | Update Arena catalog | Daily at 12:00 UTC and on `workflow_dispatch`. Refreshes `data/arena/twitch.json` and `data/arena/youtube.json` and opens or updates a pull request from `arena-catalog/refresh`. Does not merge. |
+| `arena-catalog-checks.yml` | Arena catalog checks | Runs `scripts/arena_catalog/run_checks.sh` when Arena data, the Arena page, `site.js`, or the Arena scripts change. |
+| `music-catalog-checks.yml` | Music catalog checks | Runs `scripts/music_catalog/run_checks.sh` when `music/catalog.json` or the music scripts change. |
+| `update-videos.yml` | Update video feeds | Legacy scheduled feed refresh (every 6 hours) for root `videos.json` and `twitch.json`, which it can push to `main`. Leave it untouched. |
+
+Rumble in The Arena is hand-maintained in `data/arena-vods.json`. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
+
+## Checks before opening a pull request
+
+Run the check scripts locally:
+
+```bash
+bash scripts/rumble_vods/run_checks.sh
+bash scripts/arena_catalog/run_checks.sh
+bash scripts/music_catalog/run_checks.sh
+```
+
+Then serve the repository (`python3 -m http.server`) and open each changed page in a browser. Confirm there are no console errors or missing files, the mobile menu opens and closes, and the schedule notice shows only on its dates.
