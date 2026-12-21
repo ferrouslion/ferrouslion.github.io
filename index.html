@@ -29,6 +29,7 @@
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": "https://ferrouslion.com/#website",
     "name": "FerrousLion",
     "url": "https://ferrouslion.com/",
     "description": "Follow FerrousLion for live gaming streams, Fortnite adventures, gameplay videos, sports conversations, and community across Rumble, YouTube, Twitch, and TikTok.",
@@ -106,17 +107,22 @@
     </div>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <h1 class="sr-only">FerrousLion</h1>
     <section class="hero" aria-labelledby="hero-banner-label">
       <h2 id="hero-banner-label" class="sr-only">FerrousLion official cover banner</h2>
       <figure class="hero-banner">
-        <img
-          src="./assets/02-official-cover-banner.png"
-          width="1672"
-          height="941"
-          alt="FerrousLion seated on a lion-carved throne before a volcanic fortress, with the words FerrousLion and Forged. Not Born."
-        >
+        <picture>
+          <source type="image/webp" srcset="./assets/02-official-cover-banner.webp">
+          <img
+            src="./assets/02-official-cover-banner.png"
+            width="1672"
+            height="941"
+            fetchpriority="high"
+            decoding="async"
+            alt="FerrousLion seated on a lion-carved throne before a volcanic fortress, with the words FerrousLion and Forged. Not Born."
+          >
+        </picture>
       </figure>
       <div class="hero-cta-band">
         <div class="wrap hero-actions">
@@ -128,15 +134,20 @@
     </section>
 
     <div class="mood">
-      <section class="section" id="meet" aria-labelledby="meet-title">
+      <section class="section" id="meet" aria-labelledby="meet-title" tabindex="-1">
         <div class="wrap meet-grid">
           <div class="avatar-frame">
-            <img
-              src="./assets/01-official-avatar.png"
-              width="1408"
-              height="1408"
-              alt="Official FerrousLion avatar: a golden-orange lion wearing a black metallic FL jacket, standing with arms crossed."
-            >
+            <picture>
+              <source type="image/webp" srcset="./assets/01-official-avatar.webp">
+              <img
+                src="./assets/01-official-avatar.png"
+                width="1408"
+                height="1408"
+                loading="lazy"
+                decoding="async"
+                alt="Official FerrousLion avatar: a golden-orange lion wearing a black metallic FL jacket, standing with arms crossed."
+              >
+            </picture>
           </div>
           <div class="meet-copy" id="about">
             <p class="kicker">Meet FerrousLion</p>
@@ -486,7 +497,7 @@
         </div>
         <div class="music-card music-player" id="music-release">
           <div class="music-art">
-            <img src="./music/forged-not-born.jpg" width="600" height="600" alt="Forged, Not Born album cover by FerrousLion" decoding="async">
+            <img src="./music/forged-not-born.jpg" width="600" height="600" alt="Forged, Not Born album cover by FerrousLion" loading="lazy" decoding="async">
           </div>
           <div class="music-player-body">
             <p class="music-now-album" id="music-release-title">Forged, Not Born</p>

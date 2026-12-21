@@ -202,6 +202,8 @@ function rumbleCard(item) {
   if (item.thumbnailUrl) {
     const img = document.createElement("img");
     img.alt = "";
+    img.width = 640;
+    img.height = 360;
     img.loading = "lazy";
     img.decoding = "async";
     img.addEventListener("error", () => {
@@ -413,6 +415,8 @@ function feedCard(v, badge, meta) {
   if (v.thumbnail) {
     const img = document.createElement("img");
     img.alt = "";
+    img.width = 640;
+    img.height = 360;
     img.loading = "lazy";
     img.decoding = "async";
     img.addEventListener("error", () => {
