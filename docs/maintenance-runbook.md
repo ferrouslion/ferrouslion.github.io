@@ -59,7 +59,7 @@ The header menu has nine items on every page:
 | Music | `index.html#music` |
 | The Forge | `/forge/` (`forge/index.html`) |
 | Game Day | `/gameday/` (`gameday/index.html`) |
-| The Den | `index.html#den` (section `#community`) |
+| The Den | `/den/` (`den/index.html`) |
 | Store | `/store/` (`store/index.html`) |
 | Connect | `index.html#connect` (the footer) |
 
@@ -67,11 +67,12 @@ Key files:
 
 - `index.html`: homepage, including the hero, About, schedule, Videos (`#videos`), the music player, and The Den.
 - `arena/index.html`: The Arena video catalog (Rumble, Twitch, YouTube).
+- `den/index.html`: The Den community gateway page, with the Discord invite.
 - `forge/index.html`, `gameday/index.html`, `store/index.html`: section pages.
 - `404.html`: redirects unknown paths to the homepage.
 - `site.js`: header and mobile menu, schedule notices, homepage video rows, Featured row, and the Arena catalog.
 - `styles.css`: all styling.
-- `sitemap.xml`: lists `/`, `/arena/`, `/store/`, `/forge/`, and `/gameday/`. Add a new standalone page here. `robots.txt` points to it.
+- `sitemap.xml`: lists `/`, `/arena/`, `/store/`, `/forge/`, `/gameday/`, and `/den/`. Add a new standalone page here. `robots.txt` points to it.
 - `music/catalog.json`: music release data. See [suno-music.md](suno-music.md).
 
 Link rules:
