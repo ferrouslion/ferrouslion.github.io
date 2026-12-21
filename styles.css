@@ -1315,3 +1315,112 @@ section[id] {
 .gd-fields dd.gd-source { color: var(--muted); font-size: 0.85rem; }
 .gd-chat { margin-top: 1.75rem; color: var(--muted); }
 .gd-chat a { color: var(--gold); }
+
+/* KOTG-60 header rework draft: crest + FERROUSLION (left), centered menu, Admin button (right).
+   Pickax and X move from the header to the homepage hero platform row. */
+.brand { gap: 0.6rem; }
+.brand-crest {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+}
+
+.admin-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 150ms ease-out, color 150ms ease-out;
+}
+.admin-btn:hover { background: var(--gold); color: var(--black); }
+
+/* Mobile drawer: Admin sits under the menu items as a compact outlined button. */
+.nav-mobile a.admin-btn-mobile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--gold);
+  border-bottom: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 0.75rem;
+}
+
+@media (min-width: 1100px) {
+  .header-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .header-bar > .brand { justify-self: start; }
+  .header-bar > .nav-desk {
+    justify-self: center;
+    justify-content: center;
+    margin-left: 0;
+    flex-wrap: nowrap;
+  }
+  .header-bar > .admin-btn {
+    display: inline-flex;
+    justify-self: end;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .header-bar > .nav-desk { gap: 0.15rem 0.7rem; }
+  .header-bar > .nav-desk a { letter-spacing: 0.1em; }
+}
+
+/* Homepage hero: second row of platform buttons under the primary CTA row. */
+.hero-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.platform-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--border);
+  background: var(--charcoal);
+  box-shadow: inset 0 1px 0 rgba(216, 212, 206, 0.12);
+  color: var(--silver);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: border-color 150ms ease-out, color 150ms ease-out;
+}
+.platform-btn:hover { border-color: var(--gold); color: var(--gold); }
+.platform-btn img { display: block; width: auto; height: 1.05rem; }
+.platform-x img { width: 1.05rem; height: 1.05rem; }
+.platform-btn:focus-visible,
+.admin-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+@media (max-width: 639px) {
+  .brand { gap: 0.5rem; }
+  .brand-crest { width: 2rem; height: 2rem; }
+  .platform-btn { min-width: 5.75rem; flex: 0 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-btn, .platform-btn { transition: none; }
+}

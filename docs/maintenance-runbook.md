@@ -49,7 +49,9 @@ Notices are date-gated articles in `index.html`, placed just before the schedule
 
 ## Page structure and navigation
 
-The header menu has nine items on every page:
+The header has three zones on every page: the FerrousLion crest and `FERROUSLION` on the left (links to the homepage), the centered menu, and an **Admin** button on the right that opens `https://library.ferrouslion.com` in a new tab. On phones and tablets (below 1100px) the top bar shows the crest and name on the left and the menu button on the right, and the Admin link sits at the bottom of the mobile menu.
+
+The centered header menu has nine items on every page:
 
 | Menu item | Target |
 | --- | --- |
@@ -62,6 +64,8 @@ The header menu has nine items on every page:
 | The Den | `/den/` (`den/index.html`) |
 | Store | `/store/` (`store/index.html`) |
 | Connect | `index.html#connect` (the footer) |
+
+Pickax and X are no longer in the header. They moved to the homepage hero, where a second row of platform buttons (Rumble channel, Twitch, YouTube, Pickax, X) sits under the Explore FerrousLion / Watch Live / Discover the Music row.
 
 Key files:
 
