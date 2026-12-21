@@ -1174,3 +1174,144 @@ section[id] {
   color: var(--gold);
   letter-spacing: 0.16em;
 }
+
+/* Blueprint Phase 3 — The Forge and Game Day */
+.forge-music-grid,
+.forge-cover-grid,
+.gd-teams {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 820px) {
+  .forge-music-grid,
+  .forge-cover-grid,
+  .gd-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.forge-work {
+  display: grid;
+  gap: 1.25rem;
+  height: 100%;
+  align-content: start;
+  padding: 1.25rem;
+  background: var(--charcoal);
+  border: var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(216, 212, 206, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+@media (min-width: 520px) {
+  .forge-work { grid-template-columns: 11rem minmax(0, 1fr); }
+  .forge-work-single { grid-template-columns: minmax(0, 1fr); }
+}
+.forge-art { border: 1px solid var(--border); max-width: 16rem; }
+.forge-art img { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.forge-work h3 { font-size: 1.2rem; margin-bottom: 0.6rem; }
+.forge-work p { color: var(--muted); font-size: 0.95rem; }
+.forge-tracks {
+  margin: 0.25rem 0 0;
+  padding-left: 1.35rem;
+  color: var(--silver);
+  font-size: 0.95rem;
+}
+.forge-tracks li { margin: 0 0 0.2rem; }
+.forge-links { margin-top: 1rem; }
+.forge-more { margin-top: 1.5rem; color: var(--muted); }
+.forge-more a { color: var(--gold); }
+.forge-ai-panel p { color: var(--muted); }
+.forge-ai-panel .forge-disclosure {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: var(--hairline);
+}
+.forge-disclosure strong { color: var(--gold); }
+.forge-cover {
+  margin: 0;
+  height: 100%;
+  background: var(--charcoal);
+  border: var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(216, 212, 206, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+.forge-cover img { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.forge-cover figcaption { padding: 1.1rem 1.25rem 1.25rem; }
+.forge-cover h3 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+.forge-cover p { color: var(--muted); font-size: 0.95rem; }
+
+.gd-header { padding-bottom: var(--space-6); }
+.gd-updated {
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.gd-upnext {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.gd-upnext-item {
+  display: grid;
+  gap: 0.35rem 1.5rem;
+  padding: 1rem 1.2rem;
+  background: var(--charcoal);
+  border: var(--hairline);
+  border-left: 3px solid var(--gold);
+}
+@media (min-width: 820px) {
+  .gd-upnext-item { grid-template-columns: 15rem minmax(0, 1fr); align-items: baseline; }
+}
+.gd-when {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.gd-upnext-body h3 { font-size: 1.05rem; margin-bottom: 0.25rem; }
+.gd-upnext-body p { margin: 0; color: var(--silver); font-size: 0.95rem; }
+.gd-league {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.gd-offseason {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border);
+}
+.gd-offseason .feature-kind { margin-bottom: 0.6rem; }
+.gd-offseason-item { border-left-color: var(--border); }
+.gd-offseason-item .gd-when { color: var(--muted); }
+.gd-team {
+  height: 100%;
+  padding: 1.35rem 1.35rem 1.25rem;
+  background: var(--charcoal);
+  border: var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(216, 212, 206, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+.gd-team h3 {
+  font-size: 1.2rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.25rem;
+  border-bottom: var(--hairline);
+}
+.gd-fields { margin: 0; }
+.gd-fields dt {
+  margin-top: 0.9rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+.gd-fields dd { margin: 0.2rem 0 0; color: var(--silver); font-size: 0.95rem; }
+.gd-fields dd.gd-source { color: var(--muted); font-size: 0.85rem; }
+.gd-chat { margin-top: 1.75rem; color: var(--muted); }
+.gd-chat a { color: var(--gold); }
