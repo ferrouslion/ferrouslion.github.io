@@ -13,6 +13,7 @@ import html
 import math
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -25,6 +26,11 @@ CHICAGO = ZoneInfo("America/Chicago")
 PUBLISHED_AT = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$",
     re.ASCII,
+)
+DATE_KEY = re.compile(r"^\d{4}-\d{2}-\d{2}$", re.ASCII)
+NOTICE_OPEN = re.compile(
+    r"<article\b([^>]*\bclass=\"[^\"]*\bschedule-special\b[^\"]*\"[^>]*)>",
+    re.IGNORECASE,
 )
 
 PLATFORMS = {
@@ -358,14 +364,72 @@ def _replace_count(html_text: str, count_id: str, label: str) -> str:
     return html_text[: match.start()] + match.group(1) + html.escape(label) + match.group(3) + html_text[match.end() :]
 
 
-def render_arena_html(root: Path, html_text: str | None = None) -> str:
+def chicago_today(now: datetime | None = None) -> str:
+    moment = now.astimezone(CHICAGO) if now is not None else datetime.now(CHICAGO)
+    return moment.date().isoformat()
+
+
+def _attr(attrs: str, name: str) -> str:
+    match = re.search(rf'\b{re.escape(name)}="([^"]*)"', attrs)
+    return match.group(1) if match else ""
+
+
+def notice_is_active(attrs: str, today: str) -> bool:
+    event_day = _attr(attrs, "data-date")
+    if DATE_KEY.fullmatch(event_day) is None:
+        return False
+    start_day = _attr(attrs, "data-start")
+    if start_day and DATE_KEY.fullmatch(start_day) is None:
+        return False
+    if start_day and today < start_day:
+        return False
+    return today <= event_day
+
+
+def _set_notice_hidden(open_tag: str, hidden: bool) -> str:
+    stripped = re.sub(r"\s+hidden\b", "", open_tag)
+    if not hidden:
+        return stripped
+    if stripped.endswith(">"):
+        return stripped[:-1] + " hidden>"
+    return stripped
+
+
+def apply_schedule_state(html_text: str, today: str) -> str:
+    notices = list(NOTICE_OPEN.finditer(html_text))
+    if not notices:
+        raise RenderError("arena/index.html is missing the schedule notice")
+    active = False
+    pieces: list[str] = []
+    cursor = 0
+    for match in notices:
+        attrs = match.group(1)
+        show = notice_is_active(attrs, today)
+        active = active or show
+        pieces.append(html_text[cursor : match.start()])
+        pieces.append(_set_notice_hidden(match.group(0), hidden=not show))
+        cursor = match.end()
+    pieces.append(html_text[cursor:])
+    text = "".join(pieces)
+    status = "On break" if active else "Regular schedule"
+    pattern = re.compile(
+        r'(<p class="arena-note" id="arena-schedule-status">)(.*?)(</p>)',
+        re.DOTALL,
+    )
+    found = pattern.search(text)
+    if found is None:
+        raise RenderError("arena/index.html is missing #arena-schedule-status")
+    return text[: found.start()] + found.group(1) + status + found.group(3) + text[found.end() :]
+
+
+def render_arena_html(root: Path, html_text: str | None = None, *, today: str | None = None) -> str:
     path = root / ARENA_HTML
     text = html_text if html_text is not None else path.read_text(encoding="utf-8")
     for platform, spec in PLATFORMS.items():
         items, channel = load_platform_items(root, platform)
         text = _replace_ul(text, spec["list_id"], render_list_inner(items, platform, channel))
         text = _replace_count(text, spec["count_id"], count_label(len(items)))
-    return text
+    return apply_schedule_state(text, today or chicago_today())
 
 
 def check_static_cards(root: Path) -> list[str]:
@@ -380,11 +444,13 @@ def check_static_cards(root: Path) -> list[str]:
         return [str(exc)]
     if current != expected:
         return [
-            f"{ARENA_HTML}: static Arena cards are out of date with the catalog JSON. "
+            f"{ARENA_HTML}: static Arena cards or the schedule notice are out of date. "
             "Run python3 -m scripts.arena_catalog.render_static --root ."
         ]
     if "The video catalog needs JavaScript." in current:
         return [f"{ARENA_HTML}: remove the old JavaScript-only catalog sentence"]
+    if 'id="live-status"' in current or 'id="arena-live-title"' in current:
+        return [f"{ARENA_HTML}: remove the Live broadcast section"]
     return []
 
 
