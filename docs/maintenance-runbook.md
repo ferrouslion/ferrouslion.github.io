@@ -25,7 +25,7 @@ The permanent weekly schedule is the grid on `/arena/` (`arena/index.html`, `#sc
 2. Edit only the affected `<li class="card hairline schedule-slot">` entries on `/arena/`.
 3. Open a pull request and wait for approval by number and exact head SHA.
 
-While Mon, Dec 21 through Fri, Dec 25, 2026, America/Chicago, is active, the homepage status line in the static HTML is `No streams this week — Christmas break. Streams resume Monday, Dec 28.` After that window, `setupHomepageSchedule()` in `site.js` writes a line such as `Next stream: Monday, Dec 28 · 5:30 PM CT` from the regular cadence. There is no live-status source, so the homepage does not show a live label.
+While Mon, Dec 21 through Fri, Dec 25, 2026, America/Chicago, is active, the homepage status line in the static HTML is `No streams this week — Christmas break. Streams resume Monday, Dec 28.` After that window, the catalog refresh rewrites the static line to the real next stream, such as `Next stream: Monday, Dec 28 · 5:30 PM CT`. `setupHomepageSchedule()` in `site.js` writes the same line when JavaScript runs. There is no live-status source, so the homepage does not show a live label.
 
 The same weekly pass compares the three newest Rumble VODs with the homepage list. The homepage displays only the newest of those three. See [rumble-vods.md](rumble-vods.md).
 
@@ -100,7 +100,7 @@ All workflows are in `.github/workflows/`.
 | `music-catalog-checks.yml` | Music catalog checks | Runs `scripts/music_catalog/run_checks.sh` when `music/catalog.json` or the music scripts change. |
 | `update-videos.yml` | Update video feeds | Legacy scheduled feed refresh (every 6 hours) for root `videos.json` and `twitch.json`, which it can push to `main`. Leave it untouched. |
 
-Rumble in The Arena is hand-maintained in `data/arena-vods.json`. After a manual Rumble edit, run `python3 -m scripts.arena_catalog.render_static --root .` so the static cards on `/arena/` stay in sync. The Arena catalog checks fail if those cards drift. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
+Rumble in The Arena is hand-maintained in `data/arena-vods.json`. After a manual Rumble edit, or after editing `#featured-rumble-data`, run `python3 -m scripts.arena_catalog.render_static --root .` so the static cards on `/arena/` and the homepage stay in sync. The Arena catalog checks fail if those cards or the homepage schedule status drift. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
 
 ## Checks before opening a pull request
 

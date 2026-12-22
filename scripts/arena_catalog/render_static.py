@@ -13,7 +13,7 @@ import html
 import math
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -22,6 +22,20 @@ from scripts.arena_catalog.validate import load_json, parse_timestamp, validate_
 
 STATIC_LIMIT = 5
 ARENA_HTML = "arena/index.html"
+HOME_HTML = "index.html"
+HOME_RUMBLE_LIST = "featured-rumble"
+HOME_YOUTUBE_LIST = "youtube-videos"
+CHRISTMAS_BREAK_START = "2026-12-21"
+CHRISTMAS_BREAK_END = "2026-12-25"
+CHRISTMAS_BREAK_HTML = "No streams this week &mdash; Christmas break. Streams resume Monday, Dec 28."
+STREAM_SLOTS = {
+    "Monday": {"end_hour": 19, "end_minute": 30, "time": "5:30 PM"},
+    "Tuesday": {"end_hour": 19, "end_minute": 30, "time": "5:30 PM"},
+    "Thursday": {"end_hour": 19, "end_minute": 30, "time": "5:30 PM"},
+    "Friday": {"end_hour": 14, "end_minute": 0, "time": "12:00 PM"},
+}
+UTC_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 CHICAGO = ZoneInfo("America/Chicago")
 PUBLISHED_AT = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$",
@@ -432,6 +446,278 @@ def render_arena_html(root: Path, html_text: str | None = None, *, today: str | 
     return apply_schedule_state(text, today or chicago_today())
 
 
+def format_home_rumble_date(iso: str) -> str:
+    published = parse_timestamp(iso)
+    if published is None:
+        return ""
+    local = published.astimezone(CHICAGO)
+    return f"{UTC_MONTHS[local.month - 1]} {local.day}, {local.year}"
+
+
+def format_home_youtube_date(iso: str) -> str:
+    published = parse_timestamp(iso)
+    if published is None:
+        return ""
+    utc = published.astimezone(timezone.utc)
+    return f"{UTC_MONTHS[utc.month - 1]} {utc.day}, {utc.year}"
+
+
+def easter_sunday_key(year: int) -> str:
+    a = year % 19
+    b = year // 100
+    c = year % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return f"{year:04d}-{month:02d}-{day:02d}"
+
+
+def thanksgiving_key(year: int) -> str:
+    november_first = datetime(year, 11, 1, tzinfo=CHICAGO)
+    first_thursday = 1 + ((3 - november_first.weekday()) % 7)
+    return f"{year:04d}-11-{first_thursday + 21:02d}"
+
+
+def is_always_off_day(date_key: str) -> bool:
+    year = int(date_key[:4])
+    if date_key[5:] == "12-25":
+        return True
+    if date_key == easter_sunday_key(year):
+        return True
+    return date_key == thanksgiving_key(year)
+
+
+def next_homepage_stream(now: datetime | None = None) -> str:
+    moment = now.astimezone(CHICAGO) if now is not None else datetime.now(CHICAGO)
+    today = moment.date()
+    for offset in range(21):
+        day = today + timedelta(days=offset)
+        key = day.isoformat()
+        if CHRISTMAS_BREAK_START <= key <= CHRISTMAS_BREAK_END:
+            continue
+        if is_always_off_day(key):
+            continue
+        weekday = WEEKDAYS[day.weekday()]
+        slot = STREAM_SLOTS.get(weekday)
+        if slot is None:
+            continue
+        if offset == 0:
+            minutes_now = moment.hour * 60 + moment.minute
+            if minutes_now >= slot["end_hour"] * 60 + slot["end_minute"]:
+                continue
+        return f"{weekday}, {UTC_MONTHS[day.month - 1]} {day.day} · {slot['time']} CT"
+    return ""
+
+
+def homepage_schedule_status(now: datetime | None = None) -> str:
+    moment = now.astimezone(CHICAGO) if now is not None else datetime.now(CHICAGO)
+    today = moment.date().isoformat()
+    if CHRISTMAS_BREAK_START <= today <= CHRISTMAS_BREAK_END:
+        return CHRISTMAS_BREAK_HTML
+    nxt = next_homepage_stream(moment)
+    if not nxt:
+        raise RenderError("homepage schedule could not compute the next stream")
+    return "Next stream: " + nxt
+
+
+def _replace_home_ul(html_text: str, list_id: str, inner: str) -> str:
+    marker = f'id="{list_id}"'
+    marker_at = html_text.find(marker)
+    if marker_at < 0:
+        raise RenderError(f"index.html is missing {marker}")
+    if html_text.find(marker, marker_at + len(marker)) != -1:
+        raise RenderError(f"index.html has more than one {marker}")
+    open_at = html_text.rfind("<ul", 0, marker_at)
+    open_end = html_text.find(">", marker_at)
+    close_at = html_text.find("</ul>", open_end)
+    if open_at < 0 or open_end < 0 or close_at < 0:
+        raise RenderError(f"index.html list {list_id} is not closed")
+    return html_text[:open_at] + html_text[open_at : open_end + 1] + inner + html_text[close_at:]
+
+
+def render_home_rumble_card(item: dict) -> str:
+    title = _escape(item["title"])
+    watch = _escape(item["watchUrl"])
+    thumb_html = ""
+    thumb_class = "video-thumb"
+    if item.get("thumbnailUrl"):
+        thumb_html = (
+            f'<img alt="" width="640" height="360" loading="lazy" decoding="async" '
+            f'src="{_escape(item["thumbnailUrl"])}">'
+        )
+    else:
+        thumb_class = "video-thumb is-fallback"
+    date_label = _escape(format_home_rumble_date(item["publishedAt"]))
+    return (
+        "              <li>\n"
+        f'                <a class="card video-card hairline hairline-hover rumble-card" href="{watch}" '
+        'target="_blank" rel="noopener noreferrer">\n'
+        f'                  <div class="{thumb_class}">{thumb_html}{PLAY_GLYPH}</div>\n'
+        '                  <div class="video-meta">\n'
+        f"                    <h3>{title}</h3>\n"
+        f'                    <p><time datetime="{_escape(item["publishedAt"])}">{date_label}</time></p>\n'
+        '                    <p class="rumble-watch">Watch on Rumble</p>\n'
+        "                  </div>\n"
+        "                </a>\n"
+        "              </li>"
+    )
+
+
+def render_home_rumble_empty(channel_url: str) -> str:
+    return (
+        '              <li class="card hairline rumble-empty">\n'
+        "                <p>No Rumble video to show yet.</p>\n"
+        f'                <a href="{_escape(channel_url)}" target="_blank" rel="noopener noreferrer">'
+        "Visit Rumble channel</a>\n"
+        "              </li>"
+    )
+
+
+def render_home_youtube_card(item: dict) -> str:
+    title = _escape(item["title"])
+    watch = _escape(item["watchUrl"])
+    thumb_html = ""
+    thumb_class = "video-thumb"
+    if item.get("thumbnailUrl"):
+        thumb_html = (
+            f'<img alt="" width="640" height="360" loading="lazy" decoding="async" '
+            f'src="{_escape(item["thumbnailUrl"])}">'
+        )
+    else:
+        thumb_class = "video-thumb is-fallback"
+    date_label = _escape(format_home_youtube_date(item["publishedAt"]))
+    return (
+        "              <li>\n"
+        f'                <a class="card video-card hairline hairline-hover" href="{watch}" '
+        'target="_blank" rel="noopener noreferrer">\n'
+        f'                  <div class="{thumb_class}">{thumb_html}{PLAY_GLYPH}<span class="tag">Short</span></div>\n'
+        '                  <div class="video-meta">\n'
+        f"                    <h3>{title}</h3>\n"
+        f"                    <p>{date_label}</p>\n"
+        "                  </div>\n"
+        "                </a>\n"
+        "              </li>"
+    )
+
+
+def render_home_youtube_empty() -> str:
+    return (
+        '              <li class="card hairline feed-empty">\n'
+        "                <p>No YouTube Short to show yet.</p>\n"
+        "              </li>"
+    )
+
+
+def load_home_rumble_items(html_text: str) -> tuple[list[dict], str]:
+    from scripts.rumble_vods.html_block import parse_block
+    from scripts.rumble_vods.validate import VodError
+
+    try:
+        data = parse_block(html_text)
+    except VodError as exc:
+        raise RenderError(str(exc)) from exc
+    channel = catalog_channel("rumble", data.get("channelUrl"), PLATFORMS["rumble"]["channel"])
+    raw_items = data.get("items")
+    if not isinstance(raw_items, list):
+        raise RenderError("featured-rumble-data items must be a list")
+    items = [record for record in (valid_item(row, "rumble") for row in raw_items) if record]
+    return unique_newest(items), channel
+
+
+def load_home_youtube_short(root: Path) -> dict | None:
+    items, _channel = load_platform_items(root, "youtube")
+    for item in items:
+        if item.get("kind") == "short":
+            return item
+    return None
+
+
+def apply_homepage_notices(html_text: str, today: str) -> str:
+    notices = list(NOTICE_OPEN.finditer(html_text))
+    if not notices:
+        return html_text
+    pieces: list[str] = []
+    cursor = 0
+    for match in notices:
+        show = notice_is_active(match.group(1), today)
+        pieces.append(html_text[cursor : match.start()])
+        pieces.append(_set_notice_hidden(match.group(0), hidden=not show))
+        cursor = match.end()
+    pieces.append(html_text[cursor:])
+    return "".join(pieces)
+
+
+def render_homepage_rumble_card(html_text: str) -> str:
+    items, channel = load_home_rumble_items(html_text)
+    inner = (
+        "\n" + (render_home_rumble_card(items[0]) if items else render_home_rumble_empty(channel)) + "\n            "
+    )
+    return _replace_home_ul(html_text, HOME_RUMBLE_LIST, inner)
+
+
+def render_homepage_html(
+    root: Path,
+    html_text: str | None = None,
+    *,
+    now: datetime | None = None,
+) -> str:
+    path = root / HOME_HTML
+    text = html_text if html_text is not None else path.read_text(encoding="utf-8")
+    text = render_homepage_rumble_card(text)
+    short = load_home_youtube_short(root)
+    youtube_inner = "\n" + (render_home_youtube_card(short) if short else render_home_youtube_empty()) + "\n            "
+    text = _replace_home_ul(text, HOME_YOUTUBE_LIST, youtube_inner)
+    moment = now.astimezone(CHICAGO) if now is not None else datetime.now(CHICAGO)
+    text = apply_homepage_notices(text, moment.date().isoformat())
+    pattern = re.compile(
+        r'(<p class="schedule-status" id="home-schedule-status">)(.*?)(</p>)',
+        re.DOTALL,
+    )
+    found = pattern.search(text)
+    if found is None:
+        raise RenderError("index.html is missing #home-schedule-status")
+    status = homepage_schedule_status(moment)
+    return text[: found.start()] + found.group(1) + status + found.group(3) + text[found.end() :]
+
+
+def check_homepage_static(root: Path, *, now: datetime | None = None) -> list[str]:
+    path = root / HOME_HTML
+    try:
+        current = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"{HOME_HTML}: could not read ({exc.__class__.__name__})"]
+    try:
+        expected = render_homepage_html(root, current, now=now)
+    except RenderError as exc:
+        return [str(exc)]
+    if current != expected:
+        return [
+            f"{HOME_HTML}: static homepage cards or the schedule status are out of date. "
+            "Run python3 -m scripts.arena_catalog.render_static --root ."
+        ]
+    if "[Day, Date]" in current or "[Time]" in current:
+        return [f"{HOME_HTML}: remove bracketed schedule placeholders"]
+    return []
+
+
+def write_homepage_html(root: Path, *, now: datetime | None = None) -> bool:
+    path = root / HOME_HTML
+    current = path.read_text(encoding="utf-8")
+    rendered = render_homepage_html(root, current, now=now)
+    if rendered == current:
+        return False
+    path.write_text(rendered, encoding="utf-8")
+    return True
+
+
 def check_static_cards(root: Path) -> list[str]:
     path = root / ARENA_HTML
     try:
@@ -491,10 +777,13 @@ def _ensure_pr_files(result_dir: Path) -> None:
         message.write_text("Refresh Arena video catalog\n", encoding="utf-8")
 
 
-def sync_result_dir(root: Path, result_dir: Path, *, html_changed: bool) -> None:
+def sync_result_dir(root: Path, result_dir: Path, *, html_changed: bool, home_changed: bool = False) -> None:
     result_dir.mkdir(parents=True, exist_ok=True)
     if html_changed:
         _append_changed(result_dir, ARENA_HTML)
+        _ensure_pr_files(result_dir)
+    if home_changed:
+        _append_changed(result_dir, HOME_HTML)
         _ensure_pr_files(result_dir)
     listing = result_dir / "changed.txt"
     if listing.is_file() and listing.read_text(encoding="utf-8").strip():
@@ -505,25 +794,37 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Render or check static Arena catalog cards.")
     parser.add_argument("--root", default=".")
     parser.add_argument("--check", action="store_true", help="Fail when the static cards drift from the JSON.")
-    parser.add_argument("--result-dir", help="Append arena/index.html to changed.txt when the page is rewritten.")
+    parser.add_argument("--check-home", action="store_true", help="Fail when the homepage static cards drift.")
+    parser.add_argument("--result-dir", help="Append rewritten HTML paths to changed.txt.")
     args = parser.parse_args(argv)
     root = Path(args.root)
-    if args.check:
-        errors = check_static_cards(root)
+    if args.check or args.check_home:
+        errors = []
+        if args.check:
+            errors.extend(check_static_cards(root))
+        if args.check_home:
+            errors.extend(check_homepage_static(root))
         if errors:
             for problem in errors:
                 print(problem, file=sys.stderr)
             return 1
-        print("arena static cards OK")
+        if args.check:
+            print("arena static cards OK")
+        if args.check_home:
+            print("homepage static cards OK")
         return 0
     try:
         changed = write_arena_html(root)
+        home_changed = write_homepage_html(root)
     except (OSError, RenderError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     if args.result_dir:
-        sync_result_dir(root, Path(args.result_dir), html_changed=changed)
-    print("arena static cards updated" if changed else "arena static cards unchanged")
+        sync_result_dir(root, Path(args.result_dir), html_changed=changed, home_changed=home_changed)
+    if changed or home_changed:
+        print("static cards updated")
+    else:
+        print("static cards unchanged")
     return 0
 
 

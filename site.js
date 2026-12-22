@@ -91,6 +91,10 @@ function latestYoutubeShort(list) {
   return prepareFeed(shorts, 1)[0] || null;
 }
 
+function homepageListHasContent(root) {
+  return root.querySelector("a.video-card, .rumble-empty, .feed-empty") !== null;
+}
+
 async function loadVideos() {
   const root = document.getElementById("youtube-videos");
   if (!root) return;
@@ -99,10 +103,15 @@ async function loadVideos() {
     if (!res.ok) throw new Error("no feed");
     const videos = await res.json();
     const item = latestYoutubeShort(videos);
-    if (!item) throw new Error("empty");
+    if (!item) {
+      root.replaceChildren(emptyCard("No YouTube Short to show yet."));
+      return;
+    }
     root.replaceChildren(feedCard(item, "Short", youtubeMeta(item)));
   } catch {
-    root.replaceChildren(emptyCard("No YouTube Short to show yet."));
+    if (!homepageListHasContent(root)) {
+      root.replaceChildren(emptyCard("No YouTube Short to show yet."));
+    }
   }
 }
 
@@ -263,19 +272,28 @@ function loadFeaturedRumble() {
   const channelLink = document.getElementById("rumble-channel-link");
   let channelUrl = RUMBLE_CHANNEL;
   let items = [];
+  let parsed = false;
   if (dataEl) {
     try {
       const data = JSON.parse(dataEl.textContent);
       if (data && typeof data === "object" && !Array.isArray(data)) {
         const channel = rumbleHttpsURL(data.channelUrl);
         if (channel) channelUrl = channel.href;
-        if (Array.isArray(data.items)) items = data.items.map(validRumbleItem).filter(Boolean);
+        if (Array.isArray(data.items)) {
+          items = data.items.map(validRumbleItem).filter(Boolean);
+          parsed = true;
+        }
       }
     } catch {
+      parsed = false;
       items = [];
     }
   }
   if (channelLink) channelLink.href = channelUrl;
+  if (!parsed) {
+    if (!homepageListHasContent(root)) root.replaceChildren(rumbleEmpty(channelUrl));
+    return;
+  }
   items.sort((a, b) => b.publishedTime - a.publishedTime || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const seenId = new Set();
   const seenUrl = new Set();

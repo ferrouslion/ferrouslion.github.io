@@ -91,7 +91,15 @@ def apply_to_html(html: str, record: VodRecord, now: datetime) -> tuple[str, obj
             if key not in updated and key != "items":
                 updated[key] = value
         updated["items"] = merged.kept
-    return write_block(html, updated), merged
+    from scripts.arena_catalog.render_static import RenderError, render_homepage_rumble_card
+
+    rewritten = write_block(html, updated)
+    if 'id="featured-rumble"' in rewritten:
+        try:
+            rewritten = render_homepage_rumble_card(rewritten)
+        except RenderError as exc:
+            raise VodError(str(exc)) from exc
+    return rewritten, merged
 
 
 def _pr_title(record: VodRecord) -> str:

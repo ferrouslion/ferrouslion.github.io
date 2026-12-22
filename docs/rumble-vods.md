@@ -16,8 +16,8 @@ Automated discovery stays off until Rumble documents an official feed or API, or
 
    Use `title`, `thumbnail_url`, and `author_name` (expect `ferrouslion`). `duration` may be copied to `durationSeconds`. The `html` field is only a hint for the embed id; do not put an embed URL in the data.
 4. For `publishedAt`, open the public embed page from that oEmbed response (`https://rumble.com/embed/<id>/`) and copy `pubDate`. It must be ISO 8601 with an explicit timezone (`Z` or `±hh:mm`). The watch page often returns Cloudflare 403 to scripts. Do not bypass that. If you cannot verify a field, leave it out.
-5. Edit only the JSON in `index.html` (`#featured-rumble-data`). Keep the newest three verified videos. Fewer is fine when you cannot verify more. Set `updatedAt` to the time you edited the block, with a timezone. No HTML, CSS, or JS change is required for a normal swap.
-6. The page sorts by `publishedAt`, newest first, and shows the newest valid record. None means `No Rumble video to show yet.` plus the channel link.
+5. Edit only the JSON in `index.html` (`#featured-rumble-data`). Keep the newest three verified videos. Fewer is fine when you cannot verify more. Set `updatedAt` to the time you edited the block, with a timezone. Then run `python3 -m scripts.arena_catalog.render_static --root .` so the static Latest Rumble VOD card matches the newest record.
+6. The page sorts by `publishedAt`, newest first, and shows the newest valid record. The static card is pre-rendered for visitors without JavaScript. None means `No Rumble video to show yet.` plus the channel link.
 
 ## Add one video from Actions
 

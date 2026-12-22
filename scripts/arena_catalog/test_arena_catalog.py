@@ -198,6 +198,15 @@ class ValidateTests(unittest.TestCase):
         self.assertIn("View full channel", html)
         self.assertIn("slot.hidden = !active;", js)
         self.assertEqual(check_static_cards(ROOT), [])
+        from scripts.arena_catalog.render_static import check_homepage_static
+
+        self.assertEqual(check_homepage_static(ROOT), [])
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Treasure Hunt Wednesday: Map Fragment #3 at Friendship Villa | Fortnite", home)
+        self.assertIn("Latest Rumble VOD", home)
+        self.assertIn("Latest YouTube Short", home)
+        self.assertNotIn("[Day, Date]", home)
+        self.assertNotIn("[Time]", home)
         workflow = (ROOT / ".github" / "workflows" / "update-arena-catalog.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch", workflow)
         self.assertIn("0 12 * * *", workflow)
@@ -553,7 +562,7 @@ class PublishTests(unittest.TestCase):
 
     def test_rejects_unexpected_path_and_redacts_gh_errors(self) -> None:
         self.result.mkdir()
-        (self.result / "changed.txt").write_text("index.html\n", encoding="utf-8")
+        (self.result / "changed.txt").write_text("README.md\n", encoding="utf-8")
         with self.assertRaises(PublishError):
             publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
         self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
@@ -630,6 +639,27 @@ class StaticCardTests(unittest.TestCase):
         self.assertIn("hidden", expired)
         rendered_after = render_arena_html(ROOT, html, today="2026-12-26")
         self.assertIn('id="arena-schedule-status">Regular schedule</p>', rendered_after)
+
+    def test_homepage_schedule_status_follows_chicago_date(self) -> None:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        from scripts.arena_catalog.render_static import homepage_schedule_status, next_homepage_stream
+
+        chicago = ZoneInfo("America/Chicago")
+        during = homepage_schedule_status(datetime(2026, 12, 22, 12, 0, tzinfo=chicago))
+        self.assertEqual(
+            during,
+            "No streams this week &mdash; Christmas break. Streams resume Monday, Dec 28.",
+        )
+        after = homepage_schedule_status(datetime(2026, 12, 26, 12, 0, tzinfo=chicago))
+        self.assertEqual(after, "Next stream: Monday, Dec 28 · 5:30 PM CT")
+        self.assertEqual(
+            next_homepage_stream(datetime(2026, 12, 28, 20, 0, tzinfo=chicago)),
+            "Tuesday, Dec 29 · 5:30 PM CT",
+        )
+        self.assertNotIn("[Day, Date]", after)
+        self.assertNotIn("[Time]", after)
 
 
 class RedactTests(unittest.TestCase):
