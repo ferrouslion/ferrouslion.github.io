@@ -397,8 +397,8 @@ function setupSpecialStream() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDay)) return;
     const startDay = slot.getAttribute("data-start") || "";
     if (startDay && !/^\d{4}-\d{2}-\d{2}$/.test(startDay)) return;
-    if (startDay && today < startDay) return;
-    if (today <= eventDay) slot.hidden = false;
+    const active = !(startDay && today < startDay) && today <= eventDay;
+    slot.hidden = !active;
   });
   const scheduleStatus = document.getElementById("arena-schedule-status");
   if (scheduleStatus) {

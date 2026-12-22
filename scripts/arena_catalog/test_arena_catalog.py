@@ -26,6 +26,7 @@ from scripts.arena_catalog.publish import PublishError, publish
 from scripts.arena_catalog.redact import redact
 from scripts.arena_catalog.render_static import (
     STATIC_LIMIT,
+    apply_schedule_state,
     check_static_cards,
     format_catalog_date,
     render_arena_html,
@@ -190,10 +191,12 @@ class ValidateTests(unittest.TestCase):
         self.assertIn('<h2 id="youtube"', html)
         self.assertIn("The latest recordings are listed below. Older recordings are on each platform's channel.", html)
         self.assertNotIn("The video catalog needs JavaScript.", html)
-        self.assertIn("Live status unavailable", html)
-        self.assertIn("Regular schedule", html)
+        self.assertNotIn('id="live-status"', html)
+        self.assertNotIn('id="arena-live-title"', html)
+        self.assertNotIn("Live status unavailable", html)
         self.assertIn('id="schedule-special"', html)
         self.assertIn("View full channel", html)
+        self.assertIn("slot.hidden = !active;", js)
         self.assertEqual(check_static_cards(ROOT), [])
         workflow = (ROOT / ".github" / "workflows" / "update-arena-catalog.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch", workflow)
@@ -614,6 +617,19 @@ class StaticCardTests(unittest.TestCase):
         self.assertEqual(check_static_cards(scratch), [])
         html = (scratch / "arena" / "index.html").read_text(encoding="utf-8")
         self.assertIn("Drifted Rumble title", html)
+
+    def test_schedule_state_follows_notice_dates(self) -> None:
+        html = (ROOT / "arena" / "index.html").read_text(encoding="utf-8")
+        during = apply_schedule_state(html, "2026-12-22")
+        self.assertIn('id="arena-schedule-status">On break</p>', during)
+        notice = during.split('id="schedule-special"', 1)[1].split(">", 1)[0]
+        self.assertNotIn("hidden", notice)
+        after = apply_schedule_state(html, "2026-12-26")
+        self.assertIn('id="arena-schedule-status">Regular schedule</p>', after)
+        expired = after.split('id="schedule-special"', 1)[1].split(">", 1)[0]
+        self.assertIn("hidden", expired)
+        rendered_after = render_arena_html(ROOT, html, today="2026-12-26")
+        self.assertIn('id="arena-schedule-status">Regular schedule</p>', rendered_after)
 
 
 class RedactTests(unittest.TestCase):

@@ -72,7 +72,7 @@ URLs are parsed and compared. They are not fetched.
 
 ## Page
 
-Jump links near the top go to `#rumble`, `#twitch`, and `#youtube`. Section headings are `h2`. Video titles are `h3`. Dates render in America/Chicago with a CT label. Each list is pre-rendered with the 3–5 newest cards so the catalog is readable without JavaScript. JavaScript then replaces those cards with the full list and shows 12 videos, then a Show more button that keeps the platform name. If that enhancement fails, the static cards stay. Images are lazy-loaded and sit in a 16:9 frame. An empty section, or a section whose file fails to load and has no static cards, links to that channel:
+Jump links near the top go to `#rumble`, `#twitch`, and `#youtube`. Section headings are `h2`. Video titles are `h3`. Dates render in America/Chicago with a CT label. Each list is pre-rendered with the 3–5 newest cards so the catalog is readable without JavaScript. JavaScript then replaces those cards with the full list and shows 12 videos, then a Show more button that keeps the platform name. If that enhancement fails, the static cards stay. The static schedule notice and `On break` / `Regular schedule` label are written from the notice dates, so a visitor without JavaScript still sees an active break. JavaScript hides an expired notice and returns the label to `Regular schedule`. Images are lazy-loaded and sit in a 16:9 frame. An empty section, or a section whose file fails to load and has no static cards, links to that channel:
 
 - Rumble: `https://rumble.com/user/ferrouslion`
 - Twitch: `https://www.twitch.tv/ferrouslion`
