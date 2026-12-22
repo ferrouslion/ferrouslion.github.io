@@ -51,14 +51,13 @@ Notices are date-gated articles in `index.html`, placed just before the schedule
 
 The header has three zones on every page: the FerrousLion crest and `FERROUSLION` on the left (links to the homepage), the centered menu, and an **Admin** button on the right that opens `https://library.ferrouslion.com` in a new tab. On phones and tablets (below 1100px) the top bar shows the crest and name on the left and the menu button on the right, and the Admin link sits at the bottom of the mobile menu.
 
-The centered header menu has nine items on every page:
+The centered header menu has eight items on every page:
 
 | Menu item | Target |
 | --- | --- |
 | Home | `/` (`index.html#top`) |
 | About | `index.html#about` |
 | The Arena | `/arena/` (`arena/index.html`) |
-| Music | `index.html#music` |
 | The Forge | `/forge/` (`forge/index.html`) |
 | Game Day | `/gameday/` (`gameday/index.html`) |
 | The Den | `/den/` (`den/index.html`) |
@@ -69,10 +68,11 @@ Pickax and X are no longer in the header. They moved to the homepage hero, where
 
 Key files:
 
-- `index.html`: homepage, including the hero, About, schedule, Videos (`#videos`), the music player, and The Den.
+- `index.html`: homepage, including the hero, About, schedule, Videos (`#videos`), a music teaser that links to `/forge/#music`, and The Den. Old `/#music` visits redirect to `/forge/#music`.
 - `arena/index.html`: The Arena video catalog (Rumble, Twitch, YouTube).
 - `den/index.html`: The Den community gateway page, with the Discord invite.
-- `forge/index.html`, `gameday/index.html`, `store/index.html`: section pages.
+- `forge/index.html`: The Forge, including the built-in music player at `#music`.
+- `gameday/index.html`, `store/index.html`: section pages.
 - `404.html`: redirects unknown paths to the homepage.
 - `site.js`: header and mobile menu, schedule notices, homepage video rows, Featured row, and the Arena catalog.
 - `styles.css`: all styling.
@@ -83,6 +83,7 @@ Link rules:
 
 - The hero **Watch Live** button links to `https://rumble.com/user/ferrouslion/live`.
 - Every other Rumble link goes to the channel page, `https://rumble.com/user/ferrouslion`.
+- The hero **Discover the Music** button and the Forge **Listen Now** button go to `/forge/#music`.
 
 ## Video and feed workflows
 

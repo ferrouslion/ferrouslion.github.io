@@ -359,8 +359,20 @@ section[id] {
 #store,
 #connect,
 #featured,
-#explore {
+#explore,
+#music,
+#forge-music,
+#forge-teaser {
   scroll-margin-top: 5rem;
+}
+.forge-music-alias {
+  display: block;
+  height: 0;
+  overflow: hidden;
+}
+#music .music-player,
+#music .music-fallback {
+  margin-bottom: 1.5rem;
 }
 @media (min-width: 1024px) {
   .section { padding: var(--space-10) 0; }
