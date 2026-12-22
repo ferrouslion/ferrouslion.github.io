@@ -2,7 +2,7 @@
 
 `/arena/` lists recordings in three sections, in this order: Rumble, Twitch, YouTube. Each section is newest first. TikTok and X are not sections. They can be added later. They are not built, and nothing here calls them.
 
-The homepage Rumble gallery is separate. It still reads the inline block in `index.html` and shows at most three videos. The homepage YouTube and Twitch rows still read root `videos.json` and root `twitch.json` from the update-videos workflow. This catalog does not change those files.
+The homepage Rumble list is separate. It still reads the inline block in `index.html`, keeps at most three videos, and displays the newest one. The static Latest Rumble VOD card is rendered from that block. The static Latest YouTube Short card is rendered from the newest `kind: short` row in `data/arena/youtube.json`. JavaScript may then refresh the Short from root `videos.json`. If that enhancement fails, the static cards stay. Root `twitch.json` is unchanged; the homepage no longer shows a Twitch row.
 
 ## Rumble
 
@@ -20,7 +20,7 @@ API: Helix Get Videos for login `ferrouslion`, `type=all` (archive, highlight, a
 
 Secrets: `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`. Both are already repository secrets (the update-videos workflow uses them). The workflow uses the client-credentials grant. It does not store the access token.
 
-The file was seeded from the three archives in root `twitch.json`. Durations are null until a successful Helix run fills them in. Root `twitch.json` stays the homepage feed of three archives. Do not point the homepage at the Arena file.
+The file was seeded from the three archives in root `twitch.json`. Durations are null until a successful Helix run fills them in. Root `twitch.json` stays the legacy feed of three archives. Do not point the homepage at the Arena file.
 
 Helix `thumbnail_url` values contain `%{width}` and `%{height}`. The workflow replaces those with `640` and `360`. An empty thumbnail (the video is still processing) is stored as null, and the page shows the crest.
 
@@ -48,7 +48,7 @@ Workflow: `.github/workflows/update-arena-catalog.yml`.
 
 It runs on `workflow_dispatch`, and every day at 12:00 UTC. That is 6:00 AM US Central during standard time and 7:00 AM US Central during daylight time.
 
-The job checks out `main`, fetches Twitch and YouTube, rewrites the static Arena cards from the catalog JSON, and if a file changed opens or updates one pull request from `arena-catalog/refresh`. It does not merge. It does not push to `main`. Each platform is independent. Missing secrets or a failed request skip that platform, leave its file unchanged, and the job still exits 0. The static cards cover Rumble as well, so a Rumble edit that lands on `main` is picked up the next time this workflow rewrites `arena/index.html`.
+The job checks out `main`, fetches Twitch and YouTube, rewrites the static Arena cards from the catalog JSON, rewrites the homepage Latest content cards and schedule status, and if a file changed opens or updates one pull request from `arena-catalog/refresh`. It does not merge. It does not push to `main`. Each platform is independent. Missing secrets or a failed request skip that platform, leave its file unchanged, and the job still exits 0. The static cards cover Rumble as well, so a Rumble edit that lands on `main` is picked up the next time this workflow rewrites `arena/index.html`. The same render also refreshes the homepage Rumble card from `#featured-rumble-data`, the homepage YouTube Short from `data/arena/youtube.json`, and the homepage schedule status for the current Chicago date.
 
 The workflow does not print secret values. The YouTube key is a query parameter, so errors from that call are not logged with the request URL.
 
@@ -66,7 +66,7 @@ Opening the pull request uses the same repository setting as Add New Rumble VOD:
 - `data/arena/twitch.json`
 - `data/arena/youtube.json`
 
-It also fails when the static cards in `arena/index.html` drift from those files. A manual Rumble edit to `data/arena-vods.json` must be followed by `python3 -m scripts.arena_catalog.render_static --root .`.
+It also fails when the static cards in `arena/index.html` or the homepage cards and schedule status in `index.html` drift from those files. A manual Rumble edit to `data/arena-vods.json` or `#featured-rumble-data` must be followed by `python3 -m scripts.arena_catalog.render_static --root .`.
 
 URLs are parsed and compared. They are not fetched.
 

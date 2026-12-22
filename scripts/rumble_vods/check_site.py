@@ -131,7 +131,23 @@ def check_html(html: str) -> list[str]:
         data = parse_block(html)
     except VodError as exc:
         return [str(exc)]
-    return check_data(data)
+    errors = check_data(data)
+    if errors:
+        return errors
+    if 'id="featured-rumble"' not in html:
+        return []
+    from scripts.arena_catalog.render_static import RenderError, render_homepage_rumble_card
+
+    try:
+        rendered = render_homepage_rumble_card(html)
+    except RenderError as exc:
+        return [str(exc)]
+    if rendered != html:
+        return [
+            "homepage Rumble card is out of date with featured-rumble-data. "
+            "Run python3 -m scripts.arena_catalog.render_static --root ."
+        ]
+    return []
 
 
 def check_index(path: Path) -> list[str]:
