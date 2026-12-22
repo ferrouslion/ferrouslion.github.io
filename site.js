@@ -397,9 +397,14 @@ function setupSpecialStream() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDay)) return;
     const startDay = slot.getAttribute("data-start") || "";
     if (startDay && !/^\d{4}-\d{2}-\d{2}$/.test(startDay)) return;
-    if (startDay && today < startDay) return;
-    if (today <= eventDay) slot.hidden = false;
+    const active = !(startDay && today < startDay) && today <= eventDay;
+    slot.hidden = !active;
   });
+  const scheduleStatus = document.getElementById("arena-schedule-status");
+  if (scheduleStatus) {
+    const onBreak = Array.from(document.querySelectorAll(".schedule-special")).some((slot) => !slot.hidden);
+    scheduleStatus.textContent = onBreak ? "On break" : "Regular schedule";
+  }
 }
 
 function feedCard(v, badge, meta) {
@@ -727,14 +732,25 @@ async function loadArenaSection(root) {
     items = [];
   }
   const unique = failed ? [] : uniqueCatalog(items);
+  const staticCards = root.querySelectorAll("a.video-card, .arena-empty").length > 0;
+  if (failed) {
+    if (!staticCards) {
+      if (countEl) countEl.textContent = "";
+      root.setAttribute("aria-live", "polite");
+      root.replaceChildren(arenaEmpty(spec.failed, channelUrl, channelLabel));
+      if (moreBtn) moreBtn.hidden = true;
+    }
+    root.setAttribute("aria-busy", "false");
+    return;
+  }
   if (countEl) {
-    countEl.textContent = !failed && unique.length
+    countEl.textContent = unique.length
       ? (unique.length === 1 ? "1 video" : unique.length + " videos")
       : "";
   }
   if (!unique.length) {
     root.setAttribute("aria-live", "polite");
-    root.replaceChildren(arenaEmpty(failed ? spec.failed : spec.empty, channelUrl, channelLabel));
+    root.replaceChildren(arenaEmpty(spec.empty, channelUrl, channelLabel));
     if (moreBtn) moreBtn.hidden = true;
     root.setAttribute("aria-busy", "false");
     return;
@@ -742,12 +758,13 @@ async function loadArenaSection(root) {
   root.setAttribute("aria-live", "off");
   let shown = Math.min(ARENA_PAGE_SIZE, unique.length);
   const paint = () => {
-    root.replaceChildren(...unique.slice(0, shown).map((item) => arenaCard(item, spec, platform)));
+    const nextCards = unique.slice(0, shown).map((item) => arenaCard(item, spec, platform));
+    root.replaceChildren(...nextCards);
     if (!moreBtn) return;
     const remaining = unique.length - shown;
     if (remaining > 0) {
       moreBtn.hidden = false;
-      moreBtn.textContent = "Show more";
+      moreBtn.textContent = "Show more " + spec.name + " videos";
       moreBtn.setAttribute("aria-label", "Show more " + spec.name + " videos, " + remaining + " remaining");
     } else {
       moreBtn.hidden = true;
@@ -769,7 +786,9 @@ async function loadArenaSection(root) {
 
 function loadArenaCatalog() {
   document.querySelectorAll("[data-arena-platform]").forEach((root) => {
-    loadArenaSection(root);
+    loadArenaSection(root).catch(() => {
+      root.setAttribute("aria-busy", "false");
+    });
   });
 }
 

@@ -24,6 +24,14 @@ from scripts.arena_catalog.fetch import (
 )
 from scripts.arena_catalog.publish import PublishError, publish
 from scripts.arena_catalog.redact import redact
+from scripts.arena_catalog.render_static import (
+    STATIC_LIMIT,
+    apply_schedule_state,
+    check_static_cards,
+    format_catalog_date,
+    render_arena_html,
+    write_arena_html,
+)
 from scripts.arena_catalog.update import update_catalogs
 from scripts.arena_catalog.validate import validate_document, validate_repository
 
@@ -181,6 +189,15 @@ class ValidateTests(unittest.TestCase):
         self.assertIn('<h2 id="rumble"', html)
         self.assertIn('<h2 id="twitch"', html)
         self.assertIn('<h2 id="youtube"', html)
+        self.assertIn("The latest recordings are listed below. Older recordings are on each platform's channel.", html)
+        self.assertNotIn("The video catalog needs JavaScript.", html)
+        self.assertNotIn('id="live-status"', html)
+        self.assertNotIn('id="arena-live-title"', html)
+        self.assertNotIn("Live status unavailable", html)
+        self.assertIn('id="schedule-special"', html)
+        self.assertIn("View full channel", html)
+        self.assertIn("slot.hidden = !active;", js)
+        self.assertEqual(check_static_cards(ROOT), [])
         workflow = (ROOT / ".github" / "workflows" / "update-arena-catalog.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch", workflow)
         self.assertIn("0 12 * * *", workflow)
@@ -190,6 +207,7 @@ class ValidateTests(unittest.TestCase):
         self.assertIn("contents: write", workflow)
         self.assertIn("pull-requests: write", workflow)
         self.assertIn("github.token", workflow)
+        self.assertIn("scripts.arena_catalog.render_static", workflow)
         self.assertNotIn("git push origin main", workflow)
         self.assertNotIn("HEAD:main", workflow)
         self.assertNotIn("echo \"$TWITCH", workflow)
@@ -548,6 +566,70 @@ class PublishTests(unittest.TestCase):
         self.assertNotIn("ghp_abcdefghijklmnopqrstuvwxyz", message)
         self.assertNotIn("ghp_thismustnotappearanywhere", message)
         self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+
+
+class StaticCardTests(unittest.TestCase):
+    def test_chicago_date_matches_page_label(self) -> None:
+        self.assertEqual(format_catalog_date("2026-11-18T23:19:21+00:00"), "Nov 18, 2026, 5:19 PM CT")
+        self.assertEqual(format_catalog_date("2026-10-31T19:21:52Z"), "Oct 31, 2026, 2:21 PM CT")
+
+    def test_rendered_cards_match_newest_catalog_rows(self) -> None:
+        html = (ROOT / "arena" / "index.html").read_text(encoding="utf-8")
+        rendered = render_arena_html(ROOT, html)
+        rumble = json.loads((ROOT / "data" / "arena-vods.json").read_text(encoding="utf-8"))
+        twitch = json.loads((ROOT / "data" / "arena" / "twitch.json").read_text(encoding="utf-8"))
+        youtube = json.loads((ROOT / "data" / "arena" / "youtube.json").read_text(encoding="utf-8"))
+        self.assertIn(rumble["items"][0]["title"], rendered)
+        self.assertIn(twitch["items"][0]["title"], rendered)
+        self.assertIn(youtube["items"][0]["title"].replace('"', "&quot;"), rendered)
+        self.assertIn("Watch on Rumble", rendered)
+        self.assertIn("Watch on Twitch", rendered)
+        self.assertIn("Watch on YouTube", rendered)
+        self.assertIn("Past broadcast", rendered)
+        self.assertIn("Short", rendered)
+        self.assertLessEqual(rendered.count('id="arena-rumble"'), 1)
+        rumble_list = rendered.split('id="arena-rumble"', 1)[1].split("</ul>", 1)[0]
+        self.assertEqual(rumble_list.count("<li>"), min(STATIC_LIMIT, len(rumble["items"])))
+        twitch_list = rendered.split('id="arena-twitch"', 1)[1].split("</ul>", 1)[0]
+        self.assertEqual(twitch_list.count("<li>"), min(STATIC_LIMIT, len(twitch["items"])))
+        youtube_list = rendered.split('id="arena-youtube"', 1)[1].split("</ul>", 1)[0]
+        self.assertEqual(youtube_list.count("<li>"), min(STATIC_LIMIT, len(youtube["items"])))
+        js = (ROOT / "site.js").read_text(encoding="utf-8")
+        self.assertIn('moreBtn.textContent = "Show more " + spec.name + " videos"', js)
+        self.assertNotIn('moreBtn.textContent = "Show more";', js)
+        self.assertIn("if (failed)", js)
+        self.assertIn("staticCards", js)
+
+    def test_check_fails_when_rumble_json_drifts(self) -> None:
+        scratch = Path(tempfile.mkdtemp(prefix="arena-static-"))
+        self.addCleanup(lambda: shutil.rmtree(scratch, ignore_errors=True))
+        shutil.copytree(ROOT / "arena", scratch / "arena")
+        shutil.copytree(ROOT / "data", scratch / "data")
+        self.assertEqual(check_static_cards(scratch), [])
+        rumble_path = scratch / "data" / "arena-vods.json"
+        document = json.loads(rumble_path.read_text(encoding="utf-8"))
+        document["items"][0]["title"] = "Drifted Rumble title"
+        rumble_path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+        problems = check_static_cards(scratch)
+        self.assertTrue(problems)
+        self.assertTrue(any("out of date" in problem for problem in problems))
+        self.assertTrue(write_arena_html(scratch))
+        self.assertEqual(check_static_cards(scratch), [])
+        html = (scratch / "arena" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Drifted Rumble title", html)
+
+    def test_schedule_state_follows_notice_dates(self) -> None:
+        html = (ROOT / "arena" / "index.html").read_text(encoding="utf-8")
+        during = apply_schedule_state(html, "2026-12-22")
+        self.assertIn('id="arena-schedule-status">On break</p>', during)
+        notice = during.split('id="schedule-special"', 1)[1].split(">", 1)[0]
+        self.assertNotIn("hidden", notice)
+        after = apply_schedule_state(html, "2026-12-26")
+        self.assertIn('id="arena-schedule-status">Regular schedule</p>', after)
+        expired = after.split('id="schedule-special"', 1)[1].split(">", 1)[0]
+        self.assertIn("hidden", expired)
+        rendered_after = render_arena_html(ROOT, html, today="2026-12-26")
+        self.assertIn('id="arena-schedule-status">Regular schedule</p>', rendered_after)
 
 
 class RedactTests(unittest.TestCase):
