@@ -1015,7 +1015,8 @@ section[id] {
   border-bottom: 1px solid var(--gold);
 }
 .arena-jump a:hover { color: var(--white); border-bottom-color: var(--white); }
-.arena-platform {
+.arena-platform,
+.arena-platform[id] {
   scroll-margin-top: 5.5rem;
 }
 .arena-platform + .arena-platform { margin-top: 3.25rem; }
