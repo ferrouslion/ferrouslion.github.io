@@ -42,6 +42,9 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 -m scripts.arena_catalog.update --result-dir "${{ runner.temp }}/arena-catalog"
 
+      - name: Render static Arena cards
+        run: python3 -m scripts.arena_catalog.render_static --root . --result-dir "${{ runner.temp }}/arena-catalog"
+
       - name: Open or update pull request
         env:
           GH_TOKEN: ${{ github.token }}

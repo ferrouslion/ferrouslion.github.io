@@ -16,11 +16,12 @@ import sys
 from pathlib import Path
 
 from scripts.arena_catalog.redact import one_line
+from scripts.arena_catalog.render_static import check_static_cards
 from scripts.arena_catalog.validate import validate_path
 
 BOT_BRANCH = "arena-catalog/refresh"
 PUSH_REF = "refs/heads/arena-catalog/refresh"
-ALLOWED = ("data/arena/twitch.json", "data/arena/youtube.json")
+ALLOWED = ("data/arena/twitch.json", "data/arena/youtube.json", "arena/index.html")
 BOT_NAME = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -220,6 +221,7 @@ def publish(root: Path, result_dir: Path, *, repo: str, env: dict[str, str] | No
     _git_ok(["merge", "--abort"], root, values)
     _git(["reset", "--hard", "HEAD"], root, values)
     _git_ok(["clean", "-fd", "--", "data/arena"], root, values)
+    _git_ok(["checkout", "--", "arena/index.html"], root, values)
     _git(["fetch", "origin", "main"], root, values)
     branch_exists = _git_ok(["fetch", "origin", BOT_BRANCH], root, values)
     number, url = _open_pr(repo, root, values)
@@ -258,9 +260,14 @@ def publish(root: Path, result_dir: Path, *, repo: str, env: dict[str, str] | No
         destination = _resolve(root, rel)
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(blob)
-        problems = validate_path(destination, _PLATFORM[rel])
+        if rel in _PLATFORM:
+            problems = validate_path(destination, _PLATFORM[rel])
+            if problems:
+                raise PublishError("Refusing to commit a catalog file that failed validation")
+    if "arena/index.html" in blobs:
+        problems = check_static_cards(root)
         if problems:
-            raise PublishError("Refusing to commit a catalog file that failed validation")
+            raise PublishError("Refusing to commit Arena cards that drifted from the catalog")
     _git(["config", "user.name", BOT_NAME], root, values)
     _git(["config", "user.email", BOT_EMAIL], root, values)
     _git(["add", "--", *paths], root, values)

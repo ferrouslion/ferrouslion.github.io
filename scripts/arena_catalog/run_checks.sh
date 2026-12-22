@@ -6,3 +6,4 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 python3 -m unittest scripts.arena_catalog.test_arena_catalog -v
 python3 -m scripts.arena_catalog.validate --root "$ROOT"
+python3 -m scripts.arena_catalog.render_static --root "$ROOT" --check

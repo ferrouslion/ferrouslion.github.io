@@ -92,12 +92,12 @@ All workflows are in `.github/workflows/`.
 | --- | --- | --- |
 | `add-rumble-vod.yml` | Add New Rumble VOD | Manual (`workflow_dispatch`). Adds one Rumble VOD from the values typed in and opens a pull request. Does not contact Rumble and does not merge. |
 | `rumble-vod-checks.yml` | Rumble VOD checks | On pull requests that touch `index.html` or `scripts/**`, runs `scripts/rumble_vods/run_checks.sh`. |
-| `update-arena-catalog.yml` | Update Arena catalog | Daily at 12:00 UTC and on `workflow_dispatch`. Refreshes `data/arena/twitch.json` and `data/arena/youtube.json` and opens or updates a pull request from `arena-catalog/refresh`. Does not merge. |
+| `update-arena-catalog.yml` | Update Arena catalog | Daily at 12:00 UTC and on `workflow_dispatch`. Refreshes `data/arena/twitch.json` and `data/arena/youtube.json`, rewrites the static Arena cards, and opens or updates a pull request from `arena-catalog/refresh`. Does not merge. |
 | `arena-catalog-checks.yml` | Arena catalog checks | Runs `scripts/arena_catalog/run_checks.sh` when Arena data, the Arena page, `site.js`, or the Arena scripts change. |
 | `music-catalog-checks.yml` | Music catalog checks | Runs `scripts/music_catalog/run_checks.sh` when `music/catalog.json` or the music scripts change. |
 | `update-videos.yml` | Update video feeds | Legacy scheduled feed refresh (every 6 hours) for root `videos.json` and `twitch.json`, which it can push to `main`. Leave it untouched. |
 
-Rumble in The Arena is hand-maintained in `data/arena-vods.json`. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
+Rumble in The Arena is hand-maintained in `data/arena-vods.json`. After a manual Rumble edit, run `python3 -m scripts.arena_catalog.render_static --root .` so the static cards on `/arena/` stay in sync. The Arena catalog checks fail if those cards drift. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
 
 ## Checks before opening a pull request
 

@@ -48,7 +48,7 @@ Workflow: `.github/workflows/update-arena-catalog.yml`.
 
 It runs on `workflow_dispatch`, and every day at 12:00 UTC. That is 6:00 AM US Central during standard time and 7:00 AM US Central during daylight time.
 
-The job checks out `main`, fetches Twitch and YouTube, and if a file changed opens or updates one pull request from `arena-catalog/refresh`. It does not merge. It does not push to `main`. Each platform is independent. Missing secrets or a failed request skip that platform, leave its file unchanged, and the job still exits 0.
+The job checks out `main`, fetches Twitch and YouTube, rewrites the static Arena cards from the catalog JSON, and if a file changed opens or updates one pull request from `arena-catalog/refresh`. It does not merge. It does not push to `main`. Each platform is independent. Missing secrets or a failed request skip that platform, leave its file unchanged, and the job still exits 0. The static cards cover Rumble as well, so a Rumble edit that lands on `main` is picked up the next time this workflow rewrites `arena/index.html`.
 
 The workflow does not print secret values. The YouTube key is a query parameter, so errors from that call are not logged with the request URL.
 
@@ -66,11 +66,13 @@ Opening the pull request uses the same repository setting as Add New Rumble VOD:
 - `data/arena/twitch.json`
 - `data/arena/youtube.json`
 
+It also fails when the static cards in `arena/index.html` drift from those files. A manual Rumble edit to `data/arena-vods.json` must be followed by `python3 -m scripts.arena_catalog.render_static --root .`.
+
 URLs are parsed and compared. They are not fetched.
 
 ## Page
 
-Jump links near the top go to `#rumble`, `#twitch`, and `#youtube`. Section headings are `h2`. Video titles are `h3`. Dates render in America/Chicago with a CT label. A section shows 12 videos, then a Show more button. Images are lazy-loaded and sit in a 16:9 frame. An empty section, or a section whose file fails to load, links to that channel:
+Jump links near the top go to `#rumble`, `#twitch`, and `#youtube`. Section headings are `h2`. Video titles are `h3`. Dates render in America/Chicago with a CT label. Each list is pre-rendered with the 3–5 newest cards so the catalog is readable without JavaScript. JavaScript then replaces those cards with the full list and shows 12 videos, then a Show more button that keeps the platform name. If that enhancement fails, the static cards stay. Images are lazy-loaded and sit in a 16:9 frame. An empty section, or a section whose file fails to load and has no static cards, links to that channel:
 
 - Rumble: `https://rumble.com/user/ferrouslion`
 - Twitch: `https://www.twitch.tv/ferrouslion`

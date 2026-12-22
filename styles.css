@@ -1032,6 +1032,11 @@ section[id] {
   color: var(--muted);
   margin-bottom: 0.35rem;
 }
+.arena-live-label {
+  color: var(--white);
+  font-weight: 600;
+  margin: 0;
+}
 .arena-count:empty { display: none; }
 .arena-count { color: var(--muted); font-size: 0.85rem; }
 .arena-channel {
