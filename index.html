@@ -25,6 +25,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    (function () {
+      function sendOldMusicHash() {
+        if (location.hash === "#music") location.replace("./forge/index.html#music");
+      }
+      sendOldMusicHash();
+      window.addEventListener("hashchange", sendOldMusicHash);
+    })();
+  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -63,7 +72,6 @@
         <a href="#about">About</a>
         <!-- Phase 2 PR 1 (The Arena): previously <a href="#streams">Streams</a>. -->
         <a href="./arena/index.html">The Arena</a>
-        <a href="#music">Music</a>
         <a href="./forge/index.html">The Forge</a>
         <a href="./gameday/index.html">Game Day</a>
         <a href="./den/index.html">The Den</a>
@@ -82,7 +90,6 @@
           <a href="#about">About</a>
           <!-- Phase 2 PR 1 (The Arena): previously <a href="#streams">Streams</a>. -->
           <a href="./arena/index.html">The Arena</a>
-          <a href="#music">Music</a>
           <a href="./forge/index.html">The Forge</a>
           <a href="./gameday/index.html">Game Day</a>
           <a href="./den/index.html">The Den</a>
@@ -115,7 +122,7 @@
         <div class="wrap hero-actions">
           <a class="btn btn-secondary" href="#meet">Explore FerrousLion</a>
           <a class="btn btn-primary" href="https://rumble.com/user/ferrouslion/live" target="_blank" rel="noopener noreferrer">Watch Live<span class="sr-only"> on Rumble</span></a>
-          <a class="btn btn-secondary" href="#music">Discover the Music</a>
+          <a class="btn btn-secondary" href="./forge/index.html#music">Discover the Music</a>
         </div>
         <div class="hero-platforms" role="group" aria-label="Official FerrousLion platforms">
           <a class="platform-btn" href="https://rumble.com/user/ferrouslion" target="_blank" rel="noopener noreferrer">Rumble</a>
@@ -160,7 +167,7 @@
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Explore the brand</p>
-            <h2 id="explore-title">Six destinations. One house.</h2>
+            <h2 id="explore-title">Five destinations. One house.</h2>
             <p class="lead">Each door leads to a part of the FerrousLion world. Some rooms are already open. Others are waiting on content before they can be furnished.</p>
           </div>
           <ul class="dest-grid">
@@ -174,22 +181,12 @@
                 </article>
               </a>
             </li>
-            <li>
-              <a class="card-link" href="#music">
-                <article class="dest-card">
-                  <h3>The Sound</h3>
-                  <p class="dest-label">Original Music</p>
-                  <p>Featured releases, the album Forged, Not Born, and a player that stays on this site.</p>
-                  <span class="dest-link">Listen</span>
-                </article>
-              </a>
-            </li>
             <li id="forge">
               <a class="card-link" href="./forge/index.html">
                 <article class="dest-card">
                   <h3>The Forge</h3>
                   <p class="dest-label">Creativity &amp; Technology</p>
-                  <p>Creative projects, AI experimentation, technology, graphic design, and behind-the-scenes work.</p>
+                  <p>Original music, featured releases, the album Forged, Not Born, creative projects, AI experimentation, technology, graphic design, and behind-the-scenes work.</p>
                   <span class="dest-link">See the Forge</span>
                 </article>
               </a>
@@ -259,7 +256,7 @@
               <p class="feature-kind">Featured music release</p>
               <h3 id="featured-music-title">Forged, Not Born</h3>
               <p id="featured-music-note">Album on the site player: From the First Drop, Five Stars Flashing, Forged, Not Born.</p>
-              <a class="feature-link" href="#music">Play the album</a>
+              <a class="feature-link" href="./forge/index.html#music">Play the album</a>
             </article>
           </li>
           <!-- Hidden until content exists: Recent creative project (The Forge) featured card.
@@ -455,395 +452,16 @@
       </div>
     </section>
 
-    <section class="section" id="music" aria-labelledby="music-title">
+    <section class="section" id="forge-teaser" aria-labelledby="forge-teaser-title">
       <div class="wrap">
-        <!-- One player, one audio element. Titles and order come from
-             music/catalog.json. Audio URLs live in #suno-music-data because
-             the catalog schema has no public URL field. #music-fallback is a
-             no-JS list of plain MP3 links. Native controls stay on the audio
-             element unless the script below runs. -->
-        <script type="application/json" id="suno-music-data">
-{
-  "updatedAt": "2026-11-19T09:20:00Z",
-  "releaseId": "forged-not-born",
-  "tracks": [
-    {
-      "id": "from-the-first-drop",
-      "url": "https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/6d61a341fdd869c92d87c1517df8c01268687366d9117ba77d4478370fbb5b7a.mp3"
-    },
-    {
-      "id": "five-stars-flashing",
-      "url": "https://media.ferrouslion.com/playback/forged-not-born/five-stars-flashing/544b3c11dda7b535b6226fd31d5b06ba04a1e27fbc36c1cb73637fcf24d3135f.mp3"
-    },
-    {
-      "id": "forged-not-born",
-      "url": "https://media.ferrouslion.com/playback/forged-not-born/forged-not-born/4e745292733c971e0f51285887f55b98b3b395522c60388c8f8569d2b3f7a32c.mp3"
-    }
-  ]
-}
-        </script>
         <div class="section-head">
-          <p class="kicker">Featured music</p>
-          <h2 id="music-title">Forged, Not Born</h2>
-          <p class="lead">Play Forged, Not Born here. Each track stays on this page. Playback does not start automatically.</p>
+          <p class="kicker">From The Forge</p>
+          <h2 id="forge-teaser-title">Forged. Not Born.</h2>
+          <p class="lead">Original music from The Forge, ready to play on the site.</p>
         </div>
-        <div class="music-card music-player" id="music-release">
-          <div class="music-art">
-            <img src="./music/forged-not-born.jpg" width="600" height="600" alt="Forged, Not Born album cover by FerrousLion" loading="lazy" decoding="async">
-          </div>
-          <div class="music-player-body">
-            <p class="music-now-album" id="music-release-title">Forged, Not Born</p>
-            <p class="music-now-title" id="music-now-title" aria-live="polite">From the First Drop</p>
-            <p class="music-now-meta">
-              <span id="music-now-index">1 of 3</span>
-              <span id="music-now-time">3:40</span>
-            </p>
-            <div class="music-transport" role="group" aria-label="Playback">
-              <button type="button" class="music-btn" id="music-prev" aria-label="Previous track">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h2.2v14H6V5zm12.8 14L9.2 12l9.6-7v14z"/></svg>
-              </button>
-              <button type="button" class="music-btn music-btn-main" id="music-play" aria-label="Play" aria-pressed="false">
-                <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72L19.5 12 8 5.14z"/></svg>
-                <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 4.5h4.2v15H6v-15zm7.8 0H18v15h-4.2v-15z"/></svg>
-              </button>
-              <button type="button" class="music-btn" id="music-next" aria-label="Next track">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.8 5H18v14h-2.2V5zM5.2 5l9.6 7-9.6 7V5z"/></svg>
-              </button>
-            </div>
-            <audio id="music-audio" controls preload="none" src="https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/6d61a341fdd869c92d87c1517df8c01268687366d9117ba77d4478370fbb5b7a.mp3" aria-label="From the First Drop"></audio>
-            <p class="music-note">Lyrics are not on file yet.</p>
-          </div>
+        <div class="live-links">
+          <a class="btn btn-primary" href="./forge/index.html#music">Listen in The Forge</a>
         </div>
-        <div class="music-fallback" id="music-fallback">
-          <p>Open a track:</p>
-          <ol>
-            <li>
-              <a href="https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/6d61a341fdd869c92d87c1517df8c01268687366d9117ba77d4478370fbb5b7a.mp3">From the First Drop</a>
-              <span class="music-track-time">3:40</span>
-            </li>
-            <li>
-              <a href="https://media.ferrouslion.com/playback/forged-not-born/five-stars-flashing/544b3c11dda7b535b6226fd31d5b06ba04a1e27fbc36c1cb73637fcf24d3135f.mp3">Five Stars Flashing</a>
-              <span class="music-track-time">3:06</span>
-            </li>
-            <li>
-              <a href="https://media.ferrouslion.com/playback/forged-not-born/forged-not-born/4e745292733c971e0f51285887f55b98b3b395522c60388c8f8569d2b3f7a32c.mp3">Forged, Not Born</a>
-              <span class="music-track-time">3:02</span>
-            </li>
-          </ol>
-        </div>
-                <script>
-          (function () {
-            var player = document.getElementById("music-release");
-            var audio = document.getElementById("music-audio");
-            var dataEl = document.getElementById("suno-music-data");
-            var titleEl = document.getElementById("music-now-title");
-            var albumEl = document.getElementById("music-release-title");
-            var indexEl = document.getElementById("music-now-index");
-            var timeEl = document.getElementById("music-now-time");
-            var prevBtn = document.getElementById("music-prev");
-            var playBtn = document.getElementById("music-play");
-            var nextBtn = document.getElementById("music-next");
-            var fallback = document.getElementById("music-fallback");
-            if (!player || !audio || !titleEl || !prevBtn || !playBtn || !nextBtn) return;
-
-            var extras = player.querySelectorAll("audio");
-            for (var extraIndex = 0; extraIndex < extras.length; extraIndex++) {
-              if (extras[extraIndex] !== audio) extras[extraIndex].remove();
-            }
-
-            audio.autoplay = false;
-            audio.preload = "none";
-            audio.removeAttribute("controls");
-            audio.controls = false;
-            audio.setAttribute("aria-hidden", "true");
-            player.classList.add("is-ready");
-            if (fallback) fallback.hidden = true;
-
-            var tracks = [];
-            var index = 0;
-            var wantPlay = false;
-            var playToken = 0;
-            var ignorePause = false;
-
-            function plain(value) {
-              if (typeof value !== "string") return "";
-              var text = value.trim();
-              if (!text || text.length > 300 || /[\u0000-\u001f\u007f]/.test(text)) return "";
-              return text;
-            }
-
-            function clock(seconds) {
-              if (typeof seconds !== "number" || !Number.isInteger(seconds) || seconds < 1 || seconds > 14400) return "";
-              var minutes = Math.floor(seconds / 60);
-              var remain = seconds % 60;
-              return minutes + ":" + (remain < 10 ? "0" : "") + remain;
-            }
-
-            function formatMediaTime(seconds) {
-              if (typeof seconds !== "number" || !isFinite(seconds) || seconds < 0) return "0:00";
-              var whole = Math.floor(seconds);
-              var minutes = Math.floor(whole / 60);
-              var remain = whole % 60;
-              return minutes + ":" + (remain < 10 ? "0" : "") + remain;
-            }
-
-            function audioURL(value) {
-              var url;
-              try {
-                url = new URL(value);
-              } catch (err) {
-                return "";
-              }
-              if (url.protocol !== "https:" || url.hostname !== "media.ferrouslion.com") return "";
-              if (!/^\/playback\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\/[0-9a-f]{64}\.mp3$/.test(url.pathname)) return "";
-              if (url.search || url.hash) return "";
-              return url.href;
-            }
-
-            function urlMap(data) {
-              var map = {};
-              if (!data || !Array.isArray(data.tracks)) return map;
-              data.tracks.forEach(function (row) {
-                if (!row || typeof row.id !== "string") return;
-                var src = audioURL(row.url);
-                if (src) map[row.id] = src;
-              });
-              return map;
-            }
-
-            function trackRecord(track, urls) {
-              if (!track || track.example === true) return null;
-              var id = typeof track.id === "string" ? track.id : "";
-              var title = plain(track.title);
-              var number = track.trackNumber;
-              var src = urls[id];
-              if (!id || !title || !src || typeof number !== "number" || !Number.isInteger(number) || number < 1) return null;
-              return { title: title, number: number, src: src, time: clock(track.durationSeconds) };
-            }
-
-            function setPressed(playing) {
-              playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
-              playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
-            }
-
-            function updateTime() {
-              if (!timeEl || !tracks[index]) return;
-              var total = tracks[index].time;
-              var shown = total || "";
-              if (total && audio.currentTime > 0.2) shown = formatMediaTime(audio.currentTime) + " / " + total;
-              if (timeEl.textContent !== shown) timeEl.textContent = shown;
-            }
-
-            function renderMeta() {
-              var track = tracks[index];
-              var enabled = tracks.length > 0;
-              prevBtn.disabled = !enabled;
-              playBtn.disabled = !enabled;
-              nextBtn.disabled = !enabled;
-              if (!track) return;
-              if (titleEl.textContent !== track.title) titleEl.textContent = track.title;
-              if (indexEl) {
-                var label = (index + 1) + " of " + tracks.length;
-                if (indexEl.textContent !== label) indexEl.textContent = label;
-              }
-              updateTime();
-            }
-
-            function stopPlayback() {
-              wantPlay = false;
-              playToken += 1;
-              audio.pause();
-              setPressed(false);
-            }
-
-            function playCurrent() {
-              wantPlay = true;
-              setPressed(true);
-              var token = playToken + 1;
-              playToken = token;
-              var pending;
-              try {
-                pending = audio.play();
-              } catch (err) {
-                if (token !== playToken) return;
-                wantPlay = false;
-                setPressed(false);
-                return;
-              }
-              if (pending && typeof pending.then === "function") {
-                pending.then(function () {
-                  if (token !== playToken || !wantPlay) return;
-                  setPressed(true);
-                }).catch(function () {
-                  if (token !== playToken) return;
-                  wantPlay = false;
-                  setPressed(false);
-                });
-              }
-            }
-
-            function assignSrc(src) {
-              if (audio.src === src) return;
-              ignorePause = true;
-              audio.src = src;
-              ignorePause = false;
-            }
-
-            function loadTrack(nextIndex, shouldPlay) {
-              var track = tracks[nextIndex];
-              if (!track) return;
-              index = nextIndex;
-              if (audio.src === track.src) {
-                try { audio.currentTime = 0; } catch (err) {}
-              } else {
-                assignSrc(track.src);
-              }
-              if (shouldPlay) playCurrent();
-              else stopPlayback();
-              renderMeta();
-            }
-
-            function onToggle() {
-              if (!tracks.length) return;
-              if (wantPlay) {
-                stopPlayback();
-                return;
-              }
-              if (audio.src !== tracks[index].src) assignSrc(tracks[index].src);
-              if (audio.ended) {
-                try { audio.currentTime = 0; } catch (err) {}
-              }
-              playCurrent();
-            }
-
-            function onPrev() {
-              if (!tracks.length) return;
-              if (index === 0 || audio.currentTime > 3) {
-                try { audio.currentTime = 0; } catch (err) {}
-                updateTime();
-                return;
-              }
-              loadTrack(index - 1, wantPlay);
-            }
-
-            function onNext() {
-              if (!tracks.length) return;
-              // Last track stops. Reset to track 1 and stay paused.
-              if (index >= tracks.length - 1) {
-                loadTrack(0, false);
-                return;
-              }
-              loadTrack(index + 1, wantPlay);
-            }
-
-            function onEnded() {
-              if (index >= tracks.length - 1) {
-                wantPlay = false;
-                setPressed(false);
-                updateTime();
-                return;
-              }
-              loadTrack(index + 1, true);
-            }
-
-            function tracksFromFallback() {
-              if (!fallback) return [];
-              var links = fallback.querySelectorAll("a[href]");
-              var rows = [];
-              for (var i = 0; i < links.length; i++) {
-                var src = audioURL(links[i].getAttribute("href"));
-                var title = plain(links[i].textContent);
-                if (!src || !title) return [];
-                var stamp = links[i].parentElement ? links[i].parentElement.querySelector(".music-track-time") : null;
-                var time = stamp ? plain(stamp.textContent) : "";
-                rows.push({ title: title, number: i + 1, src: src, time: time });
-              }
-              return rows;
-            }
-
-            function applyCatalog(nextTracks, releaseTitle) {
-              if (!nextTracks.length) return;
-              var current = audio.src;
-              var match = -1;
-              for (var i = 0; i < nextTracks.length; i++) {
-                if (nextTracks[i].src === current) {
-                  match = i;
-                  break;
-                }
-              }
-              if (wantPlay && match < 0) return;
-              if (releaseTitle && albumEl && albumEl.textContent !== releaseTitle) albumEl.textContent = releaseTitle;
-              if (match >= 0) {
-                tracks = nextTracks;
-                index = match;
-                renderMeta();
-                return;
-              }
-              tracks = nextTracks;
-              index = 0;
-              assignSrc(tracks[0].src);
-              stopPlayback();
-              renderMeta();
-            }
-
-            prevBtn.addEventListener("click", onPrev);
-            playBtn.addEventListener("click", onToggle);
-            nextBtn.addEventListener("click", onNext);
-            audio.addEventListener("ended", onEnded);
-            audio.addEventListener("timeupdate", updateTime);
-            audio.addEventListener("pause", function () {
-              if (ignorePause || wantPlay) return;
-              setPressed(false);
-            });
-            audio.addEventListener("play", function () {
-              if (!wantPlay) return;
-              setPressed(true);
-            });
-
-            tracks = tracksFromFallback();
-            if (!tracks.length) {
-              var seeded = audioURL(audio.getAttribute("src"));
-              var seededTitle = plain(titleEl.textContent);
-              if (seeded && seededTitle) {
-                tracks = [{ title: seededTitle, number: 1, src: seeded, time: timeEl ? plain(timeEl.textContent) : "" }];
-              }
-            }
-            if (tracks.length && audio.src !== tracks[0].src) assignSrc(tracks[0].src);
-            renderMeta();
-            setPressed(false);
-
-            if (!dataEl) return;
-            var page;
-            try {
-              page = JSON.parse(dataEl.textContent);
-            } catch (err) {
-              return;
-            }
-            var releaseId = page && typeof page.releaseId === "string" ? page.releaseId : "";
-            var urls = urlMap(page);
-            if (!releaseId) return;
-
-            fetch("./music/catalog.json", { credentials: "same-origin" })
-              .then(function (response) {
-                if (!response.ok) throw new Error("catalog");
-                return response.json();
-              })
-              .then(function (catalog) {
-                if (!catalog || !Array.isArray(catalog.releases)) return;
-                var matches = catalog.releases.filter(function (row) {
-                  return row && row.id === releaseId && Array.isArray(row.tracks);
-                });
-                if (matches.length !== 1 || matches[0].tracks.length === 0) return;
-                var release = matches[0];
-                var rows = release.tracks.map(function (track) {
-                  return trackRecord(track, urls);
-                });
-                if (rows.some(function (row) { return !row; }) || rows.length !== release.tracks.length) return;
-                applyCatalog(rows, plain(release.title));
-              })
-              .catch(function () {});
-          })();
-        </script>
       </div>
     </section>
 
@@ -873,7 +491,6 @@
             <li><a href="#about">About</a></li>
             <!-- Phase 2 PR 1 (The Arena): previously <li><a href="#streams">Streams</a></li>. -->
             <li><a href="./arena/index.html">The Arena</a></li>
-            <li><a href="#music">Music</a></li>
             <li><a href="./forge/index.html">The Forge</a></li>
             <li><a href="./gameday/index.html">Game Day</a></li>
             <li><a href="./den/index.html">The Den</a></li>
