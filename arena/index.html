@@ -116,23 +116,19 @@
   <main id="main-content">
     <section class="section" id="arena-copy" tabindex="-1" aria-labelledby="arena-title">
       <div class="wrap">
-        <div class="section-head">
+        <div class="store-panel">
           <!-- Awaiting final copy: short tagline. Reused existing kicker wording from this page. -->
           <p class="kicker">The Arena</p>
           <h1 id="arena-title">Video catalog</h1>
           <!-- Slot: purpose. Existing wording. -->
           <p class="lead">Rumble, Twitch, and YouTube recordings, newest first in each list. The homepage keeps the three latest Rumble videos.</p>
-          <nav class="arena-jump" aria-label="Catalog sections">
-            <a href="#rumble">Rumble</a>
-            <a href="#twitch">Twitch</a>
-            <a href="#youtube">YouTube</a>
-          </nav>
-          <!-- Slot: CTA. Existing wording. -->
-          <div class="live-links">
-            <a class="btn btn-secondary" href="../index.html#live">Weekly schedule</a>
-          </div>
         </div>
         <!-- Slot: primary content. Existing Rumble, Twitch, and YouTube catalogs. -->
+        <nav class="arena-jump" aria-label="Catalog sections">
+          <a href="#rumble">Rumble</a>
+          <a href="#twitch">Twitch</a>
+          <a href="#youtube">YouTube</a>
+        </nav>
         <noscript>
           <p>The video catalog needs JavaScript. The same recordings are on <a href="https://rumble.com/user/ferrouslion">Rumble</a>, <a href="https://www.twitch.tv/ferrouslion">Twitch</a>, and <a href="https://www.youtube.com/@ferrouslion">YouTube</a>.</p>
         </noscript>
@@ -163,6 +159,10 @@
           <ul class="video-grid featured-rumble arena-catalog" id="arena-youtube" data-arena-platform="youtube" data-catalog="../data/arena/youtube.json" data-channel="https://www.youtube.com/@ferrouslion" data-count="arena-youtube-count" data-more="arena-youtube-more" aria-labelledby="youtube" aria-live="polite" aria-busy="true"></ul>
           <button type="button" class="btn btn-secondary arena-more" id="arena-youtube-more" aria-controls="arena-youtube" hidden>Show more YouTube videos</button>
         </section>
+        <!-- Slot: CTA. Existing wording. -->
+        <div class="live-links store-actions">
+          <a class="btn btn-secondary" href="../index.html#live">Weekly schedule</a>
+        </div>
       </div>
     </section>
   </main>
