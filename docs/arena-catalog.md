@@ -2,7 +2,7 @@
 
 `/arena/` lists recordings in three sections, in this order: Rumble, Twitch, YouTube. Each section is newest first. TikTok and X are not sections. They can be added later. They are not built, and nothing here calls them.
 
-The homepage Rumble gallery is separate. It still reads the inline block in `index.html` and shows at most three videos. The homepage YouTube and Twitch rows still read root `videos.json` and root `twitch.json` from the update-videos workflow. This catalog does not change those files.
+The homepage Rumble list is separate. It still reads the inline block in `index.html`, keeps at most three videos, and displays the newest one. The homepage YouTube Short reads root `videos.json` from the update-videos workflow. Root `twitch.json` is unchanged; the homepage no longer shows a Twitch row. This catalog does not change those files.
 
 ## Rumble
 
@@ -20,7 +20,7 @@ API: Helix Get Videos for login `ferrouslion`, `type=all` (archive, highlight, a
 
 Secrets: `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`. Both are already repository secrets (the update-videos workflow uses them). The workflow uses the client-credentials grant. It does not store the access token.
 
-The file was seeded from the three archives in root `twitch.json`. Durations are null until a successful Helix run fills them in. Root `twitch.json` stays the homepage feed of three archives. Do not point the homepage at the Arena file.
+The file was seeded from the three archives in root `twitch.json`. Durations are null until a successful Helix run fills them in. Root `twitch.json` stays the legacy feed of three archives. Do not point the homepage at the Arena file.
 
 Helix `thumbnail_url` values contain `%{width}` and `%{height}`. The workflow replaces those with `640` and `360`. An empty thumbnail (the video is still processing) is stored as null, and the page shows the crest.
 

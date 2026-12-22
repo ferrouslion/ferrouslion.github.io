@@ -1,6 +1,6 @@
 # Rumble VOD gallery
 
-The homepage Rumble gallery is a short list in `index.html`, inside `<script type="application/json" id="featured-rumble-data">`, rendered into `#featured-rumble`. It sits in the Videos section (`#videos`), below the stream schedule. The approved header does not include a separate Videos item. The page does not call Rumble, load a Rumble player, or run a feed job.
+The homepage Rumble list is a short block in `index.html`, inside `<script type="application/json" id="featured-rumble-data">`, rendered into `#featured-rumble`. It sits in the Latest content section (`#videos`), below the schedule strip. The homepage shows the newest valid record as **Latest Rumble VOD**. The block still keeps the three newest items so **Add New Rumble VOD** can rotate that list. The approved header does not include a separate Videos item. The page does not call Rumble, load a Rumble player, or run a feed job.
 
 There is no `rumble-vods.json`. The list stays in that inline block so the static page can render it without a fetch.
 
@@ -17,7 +17,7 @@ Automated discovery stays off until Rumble documents an official feed or API, or
    Use `title`, `thumbnail_url`, and `author_name` (expect `ferrouslion`). `duration` may be copied to `durationSeconds`. The `html` field is only a hint for the embed id; do not put an embed URL in the data.
 4. For `publishedAt`, open the public embed page from that oEmbed response (`https://rumble.com/embed/<id>/`) and copy `pubDate`. It must be ISO 8601 with an explicit timezone (`Z` or `±hh:mm`). The watch page often returns Cloudflare 403 to scripts. Do not bypass that. If you cannot verify a field, leave it out.
 5. Edit only the JSON in `index.html` (`#featured-rumble-data`). Keep the newest three verified videos. Fewer is fine when you cannot verify more. Set `updatedAt` to the time you edited the block, with a timezone. No HTML, CSS, or JS change is required for a normal swap.
-6. The page sorts by `publishedAt`, newest first, and shows at most three valid records. Fewer valid records means fewer cards. None means a short empty state plus the channel link.
+6. The page sorts by `publishedAt`, newest first, and shows the newest valid record. None means `No Rumble video to show yet.` plus the channel link.
 
 ## Add one video from Actions
 
@@ -123,7 +123,7 @@ Records that fail those checks are dropped. Card text is set with `textContent` 
 
 ## The Arena catalog
 
-`/arena/` (`arena/index.html`) lists Rumble, then Twitch, then YouTube. The Rumble section reads `data/arena-vods.json` and shows every valid item, newest first. It does not replace the homepage gallery. The homepage block stays at most three videos. Twitch and YouTube use `data/arena/twitch.json` and `data/arena/youtube.json`. See [arena-catalog.md](arena-catalog.md).
+`/arena/` (`arena/index.html`) lists Rumble, then Twitch, then YouTube. The Rumble section reads `data/arena-vods.json` and shows every valid item, newest first. It does not replace the homepage list. The homepage block stays at most three videos and displays the newest one. Twitch and YouTube use `data/arena/twitch.json` and `data/arena/youtube.json`. See [arena-catalog.md](arena-catalog.md).
 
 `videos.json` is the YouTube feed from the update-videos workflow. That workflow does not produce a Rumble list and does not update the Arena catalog. Do not scrape the channel, and do not add a Rumble fetch to that workflow. Append a Rumble record by hand after checking it with the oEmbed steps above:
 

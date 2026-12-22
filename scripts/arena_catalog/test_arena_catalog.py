@@ -177,7 +177,7 @@ class ValidateTests(unittest.TestCase):
     def test_repository_files(self) -> None:
         self.assertEqual(validate_repository(ROOT), [])
         js = (ROOT / "site.js").read_text(encoding="utf-8")
-        self.assertIn("const shown = unique.slice(0, 3);", js)
+        self.assertIn("const shown = unique.slice(0, 1);", js)
         self.assertIn('fetch("./twitch.json"', js)
         self.assertIn('fetch("./videos.json"', js)
         html = (ROOT / "arena" / "index.html").read_text(encoding="utf-8")

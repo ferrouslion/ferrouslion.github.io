@@ -85,6 +85,12 @@ function youtubeMeta(v) {
   return views || date;
 }
 
+function latestYoutubeShort(list) {
+  if (!Array.isArray(list)) return null;
+  const shorts = list.filter((item) => item && item.isShort === true);
+  return prepareFeed(shorts, 1)[0] || null;
+}
+
 async function loadVideos() {
   const root = document.getElementById("youtube-videos");
   if (!root) return;
@@ -92,11 +98,11 @@ async function loadVideos() {
     const res = await fetch("./videos.json", { cache: "no-store" });
     if (!res.ok) throw new Error("no feed");
     const videos = await res.json();
-    const items = prepareFeed(videos, 6);
-    if (items.length === 0) throw new Error("empty");
-    root.replaceChildren(...items.map((v) => feedCard(v, v.isShort ? "Short" : "", youtubeMeta(v))));
+    const item = latestYoutubeShort(videos);
+    if (!item) throw new Error("empty");
+    root.replaceChildren(feedCard(item, "Short", youtubeMeta(item)));
   } catch {
-    root.replaceChildren(emptyCard("Videos will land here as soon as the feed answers. The full archive lives on YouTube."));
+    root.replaceChildren(emptyCard("No YouTube Short to show yet."));
   }
 }
 
@@ -240,7 +246,7 @@ function rumbleEmpty(channelUrl) {
   const li = document.createElement("li");
   li.className = "card hairline rumble-empty";
   const note = document.createElement("p");
-  note.textContent = "No Rumble videos to show yet.";
+  note.textContent = "No Rumble video to show yet.";
   const link = document.createElement("a");
   link.href = channelUrl;
   link.target = "_blank";
@@ -280,7 +286,7 @@ function loadFeaturedRumble() {
     seenUrl.add(item.watchUrl);
     unique.push(item);
   }
-  const shown = unique.slice(0, 3);
+  const shown = unique.slice(0, 1);
   root.replaceChildren(...(shown.length ? shown.map(rumbleCard) : [rumbleEmpty(channelUrl)]));
 }
 
@@ -366,10 +372,10 @@ async function loadFeaturedMusic(titleEl, noteEl) {
   }
 }
 
-// Homepage Featured row. Each card keeps its hand-typed text when that
-// source is missing or invalid. Pages without #featured do nothing.
+// Homepage video block replaced the Featured row. Keep the helpers unused
+// unless those title nodes return.
 async function loadFeaturedRow() {
-  if (!document.getElementById("featured")) return;
+  if (!document.getElementById("featured-vod-title")) return;
   try {
     setFeaturedText(document.getElementById("featured-vod-title"), newestFeaturedRumbleTitle());
     await Promise.all([
@@ -405,6 +411,117 @@ function setupSpecialStream() {
     const onBreak = Array.from(document.querySelectorAll(".schedule-special")).some((slot) => !slot.hidden);
     scheduleStatus.textContent = onBreak ? "On break" : "Regular schedule";
   }
+}
+
+const CHRISTMAS_BREAK_START = "2026-12-21";
+const CHRISTMAS_BREAK_END = "2026-12-25";
+const CHRISTMAS_BREAK_LINE = "No streams this week \u2014 Christmas break. Streams resume Monday, Dec 28.";
+const STREAM_SLOTS = {
+  Monday: { startHour: 17, startMinute: 30, endHour: 19, endMinute: 30, timeLabel: "5:30 PM" },
+  Tuesday: { startHour: 17, startMinute: 30, endHour: 19, endMinute: 30, timeLabel: "5:30 PM" },
+  Thursday: { startHour: 17, startMinute: 30, endHour: 19, endMinute: 30, timeLabel: "5:30 PM" },
+  Friday: { startHour: 12, startMinute: 0, endHour: 14, endMinute: 0, timeLabel: "12:00 PM" },
+};
+
+function chicagoClock(now) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const map = {};
+  parts.forEach((part) => {
+    map[part.type] = part.value;
+  });
+  return {
+    weekday: map.weekday,
+    month: map.month,
+    day: Number(map.day),
+    hour: Number(map.hour),
+    minute: Number(map.minute),
+    dateKey: chicagoDateKey(now),
+  };
+}
+
+function chicagoDayAfter(dateKey, days) {
+  const bits = dateKey.split("-").map(Number);
+  return chicagoDateKey(new Date(Date.UTC(bits[0], bits[1] - 1, bits[2] + days, 18, 0, 0)));
+}
+
+function easterSundayKey(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+}
+
+function thanksgivingKey(year) {
+  const novemberFirst = chicagoClock(new Date(Date.UTC(year, 10, 1, 18, 0, 0)));
+  const weekdayIndex = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].indexOf(novemberFirst.weekday);
+  const firstThursday = weekdayIndex <= 4 ? 1 + (4 - weekdayIndex) : 1 + (11 - weekdayIndex);
+  const day = firstThursday + 21;
+  return year + "-11-" + String(day).padStart(2, "0");
+}
+
+function isAlwaysOffDay(dateKey) {
+  const year = Number(dateKey.slice(0, 4));
+  if (dateKey.slice(5) === "12-25") return true;
+  if (dateKey === easterSundayKey(year)) return true;
+  if (dateKey === thanksgivingKey(year)) return true;
+  return false;
+}
+
+function nextHomepageStream(now) {
+  const today = chicagoClock(now);
+  for (let offset = 0; offset < 21; offset++) {
+    const dateKey = offset === 0 ? today.dateKey : chicagoDayAfter(today.dateKey, offset);
+    if (dateKey >= CHRISTMAS_BREAK_START && dateKey <= CHRISTMAS_BREAK_END) continue;
+    if (isAlwaysOffDay(dateKey)) continue;
+    const stamp = chicagoClock(new Date(Date.UTC(
+      Number(dateKey.slice(0, 4)),
+      Number(dateKey.slice(5, 7)) - 1,
+      Number(dateKey.slice(8, 10)),
+      18,
+      0,
+      0
+    )));
+    const slot = STREAM_SLOTS[stamp.weekday];
+    if (!slot) continue;
+    if (offset === 0) {
+      const minutesNow = today.hour * 60 + today.minute;
+      const endMinutes = slot.endHour * 60 + slot.endMinute;
+      if (minutesNow >= endMinutes) continue;
+    }
+    return stamp.weekday + ", " + stamp.month + " " + stamp.day + " \u00b7 " + slot.timeLabel + " CT";
+  }
+  return "";
+}
+
+function setupHomepageSchedule() {
+  const status = document.getElementById("home-schedule-status");
+  if (!status) return;
+  const today = chicagoDateKey(new Date());
+  if (today >= CHRISTMAS_BREAK_START && today <= CHRISTMAS_BREAK_END) {
+    status.textContent = CHRISTMAS_BREAK_LINE;
+    return;
+  }
+  const next = nextHomepageStream(new Date());
+  if (next) status.textContent = "Next stream: " + next;
 }
 
 function feedCard(v, badge, meta) {
@@ -833,6 +950,7 @@ function setupTikTok() {
 
 setupHeader();
 setupSpecialStream();
+setupHomepageSchedule();
 loadVideos();
 loadFeaturedRumble();
 loadFeaturedRow();

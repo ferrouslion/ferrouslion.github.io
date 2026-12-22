@@ -12,24 +12,26 @@ Practical steps for routine changes to the public site in this repository. The s
 
 ## Weekly schedule update
 
-The permanent weekly schedule is the grid in `index.html`, in the schedule section (`#live`):
+The permanent weekly schedule is the grid on `/arena/` (`arena/index.html`, `#schedule`). The homepage keeps a compact strip in `#live`: one status line, the cadence `Mon/Tue/Thu 5:30–7:30 PM CT · Fri 12:00–2:00 PM CT`, and **Full schedule in The Arena**.
 
 | Day | Time |
 | --- | --- |
 | Monday | 5:30–7:30 PM CT |
 | Tuesday | 5:30–7:30 PM CT |
 | Thursday | 5:30–7:30 PM CT |
-| Friday · Fortnite Fridays | 12:00 noon–2:00 PM CT |
+| Friday · Fortnite Friday | 12:00 noon–2:00 PM CT |
 
-1. Change the grid only when FerrousLion approves a permanent schedule change. A one-off cancellation or special does not change the grid; use a notice instead (next section).
-2. Edit only the affected `<li class="card hairline schedule-slot">` entries.
+1. Change the Arena grid only when FerrousLion approves a permanent schedule change. A one-off cancellation or special does not change the grid; use a notice instead (next section). If the cadence itself changes, also update the homepage cadence line and the next-stream times in `site.js`.
+2. Edit only the affected `<li class="card hairline schedule-slot">` entries on `/arena/`.
 3. Open a pull request and wait for approval by number and exact head SHA.
 
-The same weekly pass compares the three newest Rumble VODs with the homepage gallery. See [rumble-vods.md](rumble-vods.md).
+While Mon, Dec 21 through Fri, Dec 25, 2026, America/Chicago, is active, the homepage status line in the static HTML is `No streams this week — Christmas break. Streams resume Monday, Dec 28.` After that window, `setupHomepageSchedule()` in `site.js` writes a line such as `Next stream: Monday, Dec 28 · 5:30 PM CT` from the regular cadence. There is no live-status source, so the homepage does not show a live label.
+
+The same weekly pass compares the three newest Rumble VODs with the homepage list. The homepage displays only the newest of those three. See [rumble-vods.md](rumble-vods.md).
 
 ## Holiday and one-off cancellation notices
 
-Notices are date-gated articles in `index.html`, placed just before the schedule grid, inside the block marked `SCHEDULE NOTICE`.
+Notices are date-gated articles in `index.html`, placed in the homepage schedule strip, inside the block marked `SCHEDULE NOTICE`. The full weekly grid and the standing holiday note stay on `/arena/`.
 
 ```html
 <article class="card hairline schedule-special" id="schedule-special" data-date="YYYY-MM-DD" hidden>
@@ -43,9 +45,9 @@ Notices are date-gated articles in `index.html`, placed just before the schedule
 - Optional `data-start="YYYY-MM-DD"` is the first Chicago day the notice shows, when it must not appear before an earlier notice ends.
 - Several `.schedule-special` articles can sit side by side. Give `id="schedule-special"` to the current notice only.
 - The script that shows and hides notices is `setupSpecialStream()` in `site.js`.
-- Leave the permanent weekly grid unchanged.
+- Leave the permanent weekly grid on `/arena/` unchanged.
 - Expired notice articles stay hidden. They can be removed in a later approved pull request.
-- Thanksgiving Day, Christmas Day, and Easter Sunday are always canceled (standing note under the grid).
+- Thanksgiving Day, Christmas Day, and Easter Sunday are always off (standing note under the Arena grid). The homepage next-stream line skips those days.
 
 ## Page structure and navigation
 
@@ -68,13 +70,13 @@ Pickax and X are no longer in the header. They moved to the homepage hero, where
 
 Key files:
 
-- `index.html`: homepage, including the hero, About, schedule, Videos (`#videos`), a music teaser that links to `/forge/#music`, and The Den. Old `/#music` visits redirect to `/forge/#music`.
+- `index.html`: homepage, including the hero, About, Explore, the compact schedule strip, Latest content (`#videos`), a music teaser that links to `/forge/#music`, and The Den. Old `/#music` visits redirect to `/forge/#music`. `#featured` remains an alias on the Latest content block.
 - `arena/index.html`: The Arena video catalog (Rumble, Twitch, YouTube).
 - `den/index.html`: The Den community gateway page, with the Discord invite.
 - `forge/index.html`: The Forge, including the built-in music player at `#music`.
 - `gameday/index.html`, `store/index.html`: section pages.
 - `404.html`: redirects unknown paths to the homepage.
-- `site.js`: header and mobile menu, schedule notices, homepage video rows, Featured row, and the Arena catalog.
+- `site.js`: header and mobile menu, schedule notices, the homepage schedule strip, the homepage Rumble VOD and YouTube Short, and the Arena catalog.
 - `styles.css`: all styling.
 - `sitemap.xml`: lists `/`, `/arena/`, `/store/`, `/forge/`, `/gameday/`, and `/den/`. Add a new standalone page here. `robots.txt` points to it.
 - `music/catalog.json`: music release data. See [suno-music.md](suno-music.md).
