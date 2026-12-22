@@ -1158,7 +1158,6 @@ section[id] {
 
 /* The Den page (Blueprint Phase 4) */
 .den-cta { justify-content: center; }
-.den-ethos .den-panel p { color: var(--muted); }
 .den-channels {
   list-style: none;
   margin: 0;
