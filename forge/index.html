@@ -129,6 +129,8 @@
 
     <section class="section" id="music" aria-labelledby="music-title">
       <span id="forge-music" class="forge-music-alias" aria-hidden="true"></span>
+      <span id="house-on-the-hill" class="forge-music-alias" aria-hidden="true"></span>
+      <span id="selene-and-endymion" class="forge-music-alias" aria-hidden="true"></span>
       <div class="wrap">
         <!-- One player, one audio element. Titles and order come from
              music/catalog.json. Audio URLs live in #suno-music-data because
@@ -137,20 +139,27 @@
              element unless the script below runs. Paths are relative to /forge/. -->
         <script type="application/json" id="suno-music-data">
 {
-  "updatedAt": "2026-11-19T09:20:00Z",
-  "releaseId": "forged-not-born",
+  "updatedAt": "2026-12-23T01:20:00Z",
   "tracks": [
     {
       "id": "from-the-first-drop",
-      "url": "https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/6d61a341fdd869c92d87c1517df8c01268687366d9117ba77d4478370fbb5b7a.mp3"
+      "url": "https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/ab984187548f611cb34e837907890fdccbf39aae904bbb1c053a0ddf2f1d0d46.mp3"
     },
     {
       "id": "five-stars-flashing",
-      "url": "https://media.ferrouslion.com/playback/forged-not-born/five-stars-flashing/544b3c11dda7b535b6226fd31d5b06ba04a1e27fbc36c1cb73637fcf24d3135f.mp3"
+      "url": "https://media.ferrouslion.com/playback/forged-not-born/five-stars-flashing/e905848e9c6a8fd1d34b59bd41d0597acaa0d51786ea558c9f7b37304adfd1c9.mp3"
     },
     {
       "id": "forged-not-born",
-      "url": "https://media.ferrouslion.com/playback/forged-not-born/forged-not-born/4e745292733c971e0f51285887f55b98b3b395522c60388c8f8569d2b3f7a32c.mp3"
+      "url": "https://media.ferrouslion.com/playback/forged-not-born/forged-not-born/bbd37a9261d9eecfeaaae925693144fffb73f5328a43f48d883f5d46cc36e2c6.mp3"
+    },
+    {
+      "id": "house-on-the-hill",
+      "url": "https://media.ferrouslion.com/playback/house-on-the-hill/house-on-the-hill/c03a0060a8725bc09d2915b6da118d3a1ab2cd93551e584df291a38578f7a326.mp3"
+    },
+    {
+      "id": "selene-and-endymion",
+      "url": "https://media.ferrouslion.com/playback/selene-and-endymion/selene-and-endymion/fba6d5f32d16f6d76a1b30f707f4bc32211944bcf1cbc5283688aa64ef2df1fe.mp3"
     }
   ]
 }
@@ -162,13 +171,13 @@
         </div>
         <div class="music-card music-player" id="music-release">
           <div class="music-art">
-            <img src="../music/forged-not-born.jpg" width="600" height="600" alt="Forged, Not Born album cover by FerrousLion" loading="lazy" decoding="async">
+            <img id="music-cover" src="../music/forged-not-born.jpg" width="600" height="600" alt="Forged, Not Born album cover by FerrousLion" loading="lazy" decoding="async">
           </div>
           <div class="music-player-body">
             <p class="music-now-album" id="music-release-title">Forged, Not Born</p>
             <p class="music-now-title" id="music-now-title" aria-live="polite">From the First Drop</p>
             <p class="music-now-meta">
-              <span id="music-now-index">1 of 3</span>
+              <span id="music-now-index">1 of 5</span>
               <span id="music-now-time">3:40</span>
             </p>
             <div class="music-transport" role="group" aria-label="Playback">
@@ -183,7 +192,7 @@
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.8 5H18v14h-2.2V5zM5.2 5l9.6 7-9.6 7V5z"/></svg>
               </button>
             </div>
-            <audio id="music-audio" controls preload="none" src="https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/6d61a341fdd869c92d87c1517df8c01268687366d9117ba77d4478370fbb5b7a.mp3" aria-label="From the First Drop"></audio>
+            <audio id="music-audio" controls preload="none" src="https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/ab984187548f611cb34e837907890fdccbf39aae904bbb1c053a0ddf2f1d0d46.mp3" aria-label="From the First Drop"></audio>
             <p class="music-note">Lyrics are not on file yet.</p>
           </div>
         </div>
@@ -191,16 +200,24 @@
           <p>Open a track:</p>
           <ol>
             <li>
-              <a href="https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/6d61a341fdd869c92d87c1517df8c01268687366d9117ba77d4478370fbb5b7a.mp3">From the First Drop</a>
+              <a href="https://media.ferrouslion.com/playback/forged-not-born/from-the-first-drop/ab984187548f611cb34e837907890fdccbf39aae904bbb1c053a0ddf2f1d0d46.mp3" data-id="from-the-first-drop" data-release="Forged, Not Born" data-cover="../music/forged-not-born.jpg" data-alt="Forged, Not Born album cover by FerrousLion">From the First Drop</a>
               <span class="music-track-time">3:40</span>
             </li>
             <li>
-              <a href="https://media.ferrouslion.com/playback/forged-not-born/five-stars-flashing/544b3c11dda7b535b6226fd31d5b06ba04a1e27fbc36c1cb73637fcf24d3135f.mp3">Five Stars Flashing</a>
-              <span class="music-track-time">3:06</span>
+              <a href="https://media.ferrouslion.com/playback/forged-not-born/five-stars-flashing/e905848e9c6a8fd1d34b59bd41d0597acaa0d51786ea558c9f7b37304adfd1c9.mp3" data-id="five-stars-flashing" data-release="Forged, Not Born" data-cover="../music/forged-not-born.jpg" data-alt="Forged, Not Born album cover by FerrousLion">Five Stars Flashing</a>
+              <span class="music-track-time">3:10</span>
             </li>
             <li>
-              <a href="https://media.ferrouslion.com/playback/forged-not-born/forged-not-born/4e745292733c971e0f51285887f55b98b3b395522c60388c8f8569d2b3f7a32c.mp3">Forged, Not Born</a>
-              <span class="music-track-time">3:02</span>
+              <a href="https://media.ferrouslion.com/playback/forged-not-born/forged-not-born/bbd37a9261d9eecfeaaae925693144fffb73f5328a43f48d883f5d46cc36e2c6.mp3" data-id="forged-not-born" data-release="Forged, Not Born" data-cover="../music/forged-not-born.jpg" data-alt="Forged, Not Born album cover by FerrousLion">Forged, Not Born</a>
+              <span class="music-track-time">3:03</span>
+            </li>
+            <li>
+              <a href="https://media.ferrouslion.com/playback/house-on-the-hill/house-on-the-hill/c03a0060a8725bc09d2915b6da118d3a1ab2cd93551e584df291a38578f7a326.mp3" data-id="house-on-the-hill" data-release="House on the Hill" data-cover="../music/house-on-the-hill.jpg" data-alt="House on the Hill cover art: a weathered farmhouse with a lit porch lantern on a grassy hill at dusk, under a starry sky.">House on the Hill</a>
+              <span class="music-track-time">5:37</span>
+            </li>
+            <li>
+              <a href="https://media.ferrouslion.com/playback/selene-and-endymion/selene-and-endymion/fba6d5f32d16f6d76a1b30f707f4bc32211944bcf1cbc5283688aa64ef2df1fe.mp3" data-id="selene-and-endymion" data-release="Selene and Endymion" data-cover="../music/selene-and-endymion.jpg" data-alt="Selene and Endymion cover art: a woman in a flowing white gown beside a lion, in front of a full moon and starry constellations.">Selene and Endymion</a>
+              <span class="music-track-time">3:33</span>
             </li>
           </ol>
         </div>
@@ -211,6 +228,7 @@
             var dataEl = document.getElementById("suno-music-data");
             var titleEl = document.getElementById("music-now-title");
             var albumEl = document.getElementById("music-release-title");
+            var coverEl = document.getElementById("music-cover");
             var indexEl = document.getElementById("music-now-index");
             var timeEl = document.getElementById("music-now-time");
             var prevBtn = document.getElementById("music-prev");
@@ -284,14 +302,33 @@
               return map;
             }
 
-            function trackRecord(track, urls) {
+            function artworkSrc(path) {
+              if (typeof path !== "string") return "";
+              if (!/^\.\/music\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:jpg|jpeg|png|webp)$/.test(path)) return "";
+              return "../" + path.slice(2);
+            }
+
+            function trackRecord(track, urls, release) {
               if (!track || track.example === true) return null;
               var id = typeof track.id === "string" ? track.id : "";
               var title = plain(track.title);
               var number = track.trackNumber;
               var src = urls[id];
+              var releaseTitle = release ? plain(release.title) : "";
+              var artwork = release && release.artwork ? release.artwork : null;
+              var cover = artwork ? artworkSrc(artwork.path) : "";
+              var alt = artwork ? plain(artwork.alt) : "";
               if (!id || !title || !src || typeof number !== "number" || !Number.isInteger(number) || number < 1) return null;
-              return { title: title, number: number, src: src, time: clock(track.durationSeconds) };
+              return {
+                id: id,
+                title: title,
+                number: number,
+                src: src,
+                time: clock(track.durationSeconds),
+                releaseTitle: releaseTitle,
+                cover: cover,
+                alt: alt
+              };
             }
 
             function setPressed(playing) {
@@ -315,6 +352,12 @@
               nextBtn.disabled = !enabled;
               if (!track) return;
               if (titleEl.textContent !== track.title) titleEl.textContent = track.title;
+              if (track.releaseTitle && albumEl && albumEl.textContent !== track.releaseTitle) albumEl.textContent = track.releaseTitle;
+              if (coverEl && track.cover) {
+                if (coverEl.getAttribute("src") !== track.cover) coverEl.setAttribute("src", track.cover);
+                if (track.alt && coverEl.getAttribute("alt") !== track.alt) coverEl.setAttribute("alt", track.alt);
+              }
+              if (audio.getAttribute("aria-label") !== track.title) audio.setAttribute("aria-label", track.title);
               if (indexEl) {
                 var label = (index + 1) + " of " + tracks.length;
                 if (indexEl.textContent !== label) indexEl.textContent = label;
@@ -429,12 +472,39 @@
                 if (!src || !title) return [];
                 var stamp = links[i].parentElement ? links[i].parentElement.querySelector(".music-track-time") : null;
                 var time = stamp ? plain(stamp.textContent) : "";
-                rows.push({ title: title, number: i + 1, src: src, time: time });
+                rows.push({
+                  id: plain(links[i].getAttribute("data-id")),
+                  title: title,
+                  number: i + 1,
+                  src: src,
+                  time: time,
+                  releaseTitle: plain(links[i].getAttribute("data-release")),
+                  cover: plain(links[i].getAttribute("data-cover")),
+                  alt: plain(links[i].getAttribute("data-alt"))
+                });
               }
               return rows;
             }
 
-            function applyCatalog(nextTracks, releaseTitle) {
+            function hashTrackIndex() {
+              var hash = (location.hash || "").replace(/^#/, "");
+              if (!hash || hash === "music" || hash === "forge-music") return -1;
+              for (var i = 0; i < tracks.length; i++) {
+                if (tracks[i].id === hash) return i;
+              }
+              return -1;
+            }
+
+            function applyHashSelection() {
+              var next = hashTrackIndex();
+              if (next < 0 || next === index) {
+                renderMeta();
+                return;
+              }
+              loadTrack(next, false);
+            }
+
+            function applyCatalog(nextTracks) {
               if (!nextTracks.length) return;
               var current = audio.src;
               var match = -1;
@@ -445,18 +515,16 @@
                 }
               }
               if (wantPlay && match < 0) return;
-              if (releaseTitle && albumEl && albumEl.textContent !== releaseTitle) albumEl.textContent = releaseTitle;
+              tracks = nextTracks;
               if (match >= 0) {
-                tracks = nextTracks;
                 index = match;
-                renderMeta();
+                applyHashSelection();
                 return;
               }
-              tracks = nextTracks;
               index = 0;
               assignSrc(tracks[0].src);
               stopPlayback();
-              renderMeta();
+              applyHashSelection();
             }
 
             prevBtn.addEventListener("click", onPrev);
@@ -478,12 +546,13 @@
               var seeded = audioURL(audio.getAttribute("src"));
               var seededTitle = plain(titleEl.textContent);
               if (seeded && seededTitle) {
-                tracks = [{ title: seededTitle, number: 1, src: seeded, time: timeEl ? plain(timeEl.textContent) : "" }];
+                tracks = [{ id: "from-the-first-drop", title: seededTitle, number: 1, src: seeded, time: timeEl ? plain(timeEl.textContent) : "", releaseTitle: albumEl ? plain(albumEl.textContent) : "", cover: coverEl ? coverEl.getAttribute("src") : "", alt: coverEl ? coverEl.getAttribute("alt") : "" }];
               }
             }
             if (tracks.length && audio.src !== tracks[0].src) assignSrc(tracks[0].src);
             renderMeta();
             setPressed(false);
+            applyHashSelection();
 
             if (!dataEl) return;
             var page;
@@ -492,9 +561,13 @@
             } catch (err) {
               return;
             }
-            var releaseId = page && typeof page.releaseId === "string" ? page.releaseId : "";
             var urls = urlMap(page);
-            if (!releaseId) return;
+            if (!page || !Array.isArray(page.tracks) || page.tracks.length === 0) return;
+
+            window.addEventListener("hashchange", function () {
+              if (!tracks.length) return;
+              applyHashSelection();
+            });
 
             fetch("../music/catalog.json", { credentials: "same-origin" })
               .then(function (response) {
@@ -503,16 +576,20 @@
               })
               .then(function (catalog) {
                 if (!catalog || !Array.isArray(catalog.releases)) return;
-                var matches = catalog.releases.filter(function (row) {
-                  return row && row.id === releaseId && Array.isArray(row.tracks);
-                });
-                if (matches.length !== 1 || matches[0].tracks.length === 0) return;
-                var release = matches[0];
-                var rows = release.tracks.map(function (track) {
-                  return trackRecord(track, urls);
-                });
-                if (rows.some(function (row) { return !row; }) || rows.length !== release.tracks.length) return;
-                applyCatalog(rows, plain(release.title));
+                var rows = [];
+                var expected = 0;
+                for (var r = 0; r < catalog.releases.length; r++) {
+                  var release = catalog.releases[r];
+                  if (!release || !Array.isArray(release.tracks) || release.tracks.length === 0) return;
+                  for (var t = 0; t < release.tracks.length; t++) {
+                    expected += 1;
+                    var row = trackRecord(release.tracks[t], urls, release);
+                    if (!row) return;
+                    rows.push(row);
+                  }
+                }
+                if (!rows.length || rows.length !== expected || rows.length !== page.tracks.length) return;
+                applyCatalog(rows);
               })
               .catch(function () {});
           })();
@@ -545,6 +622,7 @@
                 <h3 id="forge-selene-title">Selene and Endymion - Trance</h3>
                 <p>An uplifting trance track, and one of my public songs on Suno.</p>
                 <div class="live-links forge-links">
+                  <a class="btn btn-primary btn-sm" href="#selene-and-endymion">Listen Now</a>
                   <a class="btn btn-secondary btn-sm" href="https://suno.com/song/68b1e47d-a4db-4185-97c0-b937ad06087d" target="_blank" rel="noopener noreferrer">Also on Suno</a>
                 </div>
               </div>

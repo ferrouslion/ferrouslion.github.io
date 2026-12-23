@@ -2,7 +2,8 @@
 
 Fixtures are built in this module. The example document is the Phase 1
 design example (example: true). The production catalog is the link-out for
-Forged, Not Born. Fixture helpers still build that link-out with an empty
+Forged, Not Born plus the stored-only singles House on the Hill and
+Selene and Endymion. Fixture helpers still build that link-out with an empty
 track list.
 """
 
@@ -703,7 +704,7 @@ class RepositoryTests(unittest.TestCase):
             {
                 "schemaVersion": 1,
                 "example": False,
-                "updatedAt": "2026-11-19T09:20:00Z",
+                "updatedAt": "2026-12-23T01:20:00Z",
                 "releases": [
                     {
                         "id": "forged-not-born",
@@ -732,18 +733,102 @@ class RepositoryTests(unittest.TestCase):
                                 "id": "five-stars-flashing",
                                 "title": "Five Stars Flashing",
                                 "trackNumber": 2,
-                                "durationSeconds": 186,
+                                "durationSeconds": 190,
                                 "example": False,
                             },
                             {
                                 "id": "forged-not-born",
                                 "title": "Forged, Not Born",
                                 "trackNumber": 3,
-                                "durationSeconds": 182,
+                                "durationSeconds": 183,
                                 "example": False,
                             },
                         ],
-                    }
+                    },
+                    {
+                        "id": "house-on-the-hill",
+                        "type": "music-release",
+                        "title": "House on the Hill",
+                        "releaseKind": "single",
+                        "status": "draft",
+                        "presentation": "stored-only",
+                        "summary": "",
+                        "publishedAt": None,
+                        "externalUrl": None,
+                        "artwork": {
+                            "path": "./music/house-on-the-hill.jpg",
+                            "alt": "House on the Hill cover art: a weathered farmhouse with a lit porch lantern on a grassy hill at dusk, under a starry sky.",
+                        },
+                        "tracks": [
+                            {
+                                "id": "house-on-the-hill",
+                                "title": "House on the Hill",
+                                "trackNumber": 1,
+                                "durationSeconds": 337,
+                                "example": False,
+                                "playback": {
+                                    "role": "original",
+                                    "suppliedAs": "mp3",
+                                    "container": "mp3",
+                                    "contentType": "audio/mpeg",
+                                    "originalFilename": "house-on-the-hill.mp3",
+                                    "key": "playback/house-on-the-hill/house-on-the-hill/c03a0060a8725bc09d2915b6da118d3a1ab2cd93551e584df291a38578f7a326.mp3",
+                                    "bytes": 15381384,
+                                    "sha256": "c03a0060a8725bc09d2915b6da118d3a1ab2cd93551e584df291a38578f7a326",
+                                    "bitrateKbps": 181,
+                                    "bitrateMode": "variable",
+                                    "sampleRateHz": 48000,
+                                    "channels": 2,
+                                    "backup": {
+                                        "copied": False,
+                                        "locationId": None,
+                                    },
+                                },
+                            }
+                        ],
+                    },
+                    {
+                        "id": "selene-and-endymion",
+                        "type": "music-release",
+                        "title": "Selene and Endymion",
+                        "releaseKind": "single",
+                        "status": "draft",
+                        "presentation": "stored-only",
+                        "summary": "",
+                        "publishedAt": None,
+                        "externalUrl": None,
+                        "artwork": {
+                            "path": "./music/selene-and-endymion.jpg",
+                            "alt": "Selene and Endymion cover art: a woman in a flowing white gown beside a lion, in front of a full moon and starry constellations.",
+                        },
+                        "tracks": [
+                            {
+                                "id": "selene-and-endymion",
+                                "title": "Selene and Endymion",
+                                "trackNumber": 1,
+                                "durationSeconds": 213,
+                                "example": False,
+                                "playback": {
+                                    "role": "original",
+                                    "suppliedAs": "mp3",
+                                    "container": "mp3",
+                                    "contentType": "audio/mpeg",
+                                    "originalFilename": "selene-and-endymion.mp3",
+                                    "key": "playback/selene-and-endymion/selene-and-endymion/fba6d5f32d16f6d76a1b30f707f4bc32211944bcf1cbc5283688aa64ef2df1fe.mp3",
+                                    "bytes": 5033000,
+                                    "sha256": "fba6d5f32d16f6d76a1b30f707f4bc32211944bcf1cbc5283688aa64ef2df1fe",
+                                    "bitrateKbps": 187,
+                                    "bitrateMode": "variable",
+                                    "sampleRateHz": 48000,
+                                    "channels": 2,
+                                    "backup": {
+                                        "copied": False,
+                                        "locationId": None,
+                                    },
+                                },
+                            }
+                        ],
+                    },
                 ],
             },
         )
