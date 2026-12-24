@@ -1,8 +1,10 @@
 """Open or update the Arena catalog pull request. Never pushes main.
 
-The branch is ``arena-catalog/refresh``. An open pull request is updated in
-place. A closed branch with no open pull request is replaced with
-``--force-with-lease``. Main is never the push target.
+Each refresh without an open pull request uses a fresh branch under
+``arena-catalog/refresh-...`` and a normal push. An open Arena catalog
+refresh pull request is updated on its existing branch with a fast-forward
+push, merging ``origin/main`` when needed. Pushes are never forced.
+Main is never the push target.
 """
 
 from __future__ import annotations
@@ -13,23 +15,39 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from scripts.arena_catalog.redact import one_line
 from scripts.arena_catalog.render_static import check_static_cards
 from scripts.arena_catalog.validate import validate_path
 
-BOT_BRANCH = "arena-catalog/refresh"
-PUSH_REF = "refs/heads/arena-catalog/refresh"
+BRANCH_PREFIX = "arena-catalog/refresh"
 ALLOWED = ("data/arena/twitch.json", "data/arena/youtube.json", "arena/index.html", "index.html")
 BOT_NAME = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REFRESH_HEAD = re.compile(r"^arena-catalog/refresh(?:-[A-Za-z0-9._-]+)?$")
 _PLATFORM = {"data/arena/twitch.json": "twitch", "data/arena/youtube.json": "youtube"}
+_PROTECTED = ("main", "master")
 
 
 class PublishError(Exception):
     """A refusal or a git/gh failure. The message is safe to print."""
+
+
+def is_refresh_branch(name: object) -> bool:
+    """True for the leftover refresh branch and unique ``refresh-...`` names."""
+    return isinstance(name, str) and _REFRESH_HEAD.fullmatch(name) is not None
+
+
+def fresh_branch_name(*, now: datetime | None = None, run_id: str | None = None) -> str:
+    """Return a unique refresh branch name for a new pull request."""
+    stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    suffix = run_id if run_id is not None else os.environ.get("GITHUB_RUN_ID", "")
+    if re.fullmatch(r"[0-9]+", suffix or ""):
+        return f"{BRANCH_PREFIX}-{stamp}-{suffix}"
+    return f"{BRANCH_PREFIX}-{stamp}"
 
 
 def _env() -> dict[str, str]:
@@ -106,7 +124,7 @@ def _read_bytes(root: Path, paths: list[str]) -> dict[str, bytes]:
     return blobs
 
 
-def _open_pr(repo: str, root: Path, env: dict[str, str]) -> tuple[int | None, str]:
+def _open_pr(repo: str, root: Path, env: dict[str, str]) -> tuple[int | None, str, str]:
     raw = _gh(
         [
             "pr",
@@ -131,42 +149,46 @@ def _open_pr(repo: str, root: Path, env: dict[str, str]) -> tuple[int | None, st
         raise PublishError("Could not read open pull requests") from exc
     if not isinstance(rows, list):
         raise PublishError("Could not read open pull requests")
+    matches: list[tuple[int, str, str]] = []
     for row in rows:
-        if not isinstance(row, dict) or row.get("headRefName") != BOT_BRANCH:
+        if not isinstance(row, dict) or not is_refresh_branch(row.get("headRefName")):
             continue
         number = row.get("number")
         if isinstance(number, bool) or not isinstance(number, int) or number < 1:
             raise PublishError("Unexpected pull request number")
         url = row.get("url") if isinstance(row.get("url"), str) else ""
-        return number, url
-    return None, ""
+        head = row.get("headRefName")
+        assert isinstance(head, str)
+        matches.append((number, url, head))
+    if len(matches) > 1:
+        raise PublishError("More than one open Arena catalog refresh pull request")
+    if not matches:
+        return None, "", ""
+    return matches[0]
 
 
-def _assert_push_allowed(root: Path, env: dict[str, str]) -> None:
-    if BOT_BRANCH in ("main", "master") or PUSH_REF in ("refs/heads/main", "refs/heads/master"):
+def _assert_branch_allowed(branch: str) -> None:
+    if branch in _PROTECTED or f"refs/heads/{branch}" in {f"refs/heads/{name}" for name in _PROTECTED}:
         raise PublishError("Refusing to push main")
+    if not is_refresh_branch(branch):
+        raise PublishError("Refusing unexpected branch name")
+
+
+def _assert_push_allowed(root: Path, env: dict[str, str], branch: str) -> None:
+    _assert_branch_allowed(branch)
     head = _git(["rev-parse", "--abbrev-ref", "HEAD"], root, env).strip()
-    if head != BOT_BRANCH:
+    if head in _PROTECTED:
+        raise PublishError("Refusing to push main")
+    if head != branch:
         raise PublishError("Refusing to push from the current branch")
 
 
-def _push(root: Path, env: dict[str, str], *, force_from: str | None) -> None:
-    _assert_push_allowed(root, env)
-    if force_from:
-        if not re.fullmatch(r"[0-9a-f]{40}", force_from):
-            raise PublishError("Refusing to force-push without a fetched commit")
-        _git(
-            [
-                "push",
-                f"--force-with-lease={PUSH_REF}:{force_from}",
-                "origin",
-                f"HEAD:{PUSH_REF}",
-            ],
-            root,
-            env,
-        )
-        return
-    _git(["push", "origin", f"HEAD:{PUSH_REF}"], root, env)
+def _push(root: Path, env: dict[str, str], branch: str) -> None:
+    _assert_push_allowed(root, env, branch)
+    push_ref = f"refs/heads/{branch}"
+    if push_ref in ("refs/heads/main", "refs/heads/master"):
+        raise PublishError("Refusing to push main")
+    _git(["push", "origin", f"HEAD:{push_ref}"], root, env)
 
 
 def _edit_pr(number: int, result_dir: Path, repo: str, root: Path, env: dict[str, str]) -> None:
@@ -181,12 +203,13 @@ def _edit_pr(number: int, result_dir: Path, repo: str, root: Path, env: dict[str
     )
 
 
-def _create_pr(result_dir: Path, repo: str, root: Path, env: dict[str, str]) -> str:
+def _create_pr(branch: str, result_dir: Path, repo: str, root: Path, env: dict[str, str]) -> str:
     title = (result_dir / "pr-title.txt").read_text(encoding="utf-8").strip()
     body = result_dir / "pr-body.md"
     if title != "Refresh Arena video catalog" or not body.is_file():
         raise PublishError("Pull request text is missing")
-    if BOT_BRANCH == "main":
+    _assert_branch_allowed(branch)
+    if branch in _PROTECTED:
         raise PublishError("Refusing to open a pull request from main")
     return _gh(
         [
@@ -197,7 +220,7 @@ def _create_pr(result_dir: Path, repo: str, root: Path, env: dict[str, str]) -> 
             "--base",
             "main",
             "--head",
-            BOT_BRANCH,
+            branch,
             "--title",
             title,
             "--body-file",
@@ -206,6 +229,47 @@ def _create_pr(result_dir: Path, repo: str, root: Path, env: dict[str, str]) -> 
         root,
         env,
     ).strip()
+
+
+def _remote_branch_exists(branch: str, root: Path, env: dict[str, str]) -> bool:
+    return _git_ok(["ls-remote", "--exit-code", "--heads", "origin", f"refs/heads/{branch}"], root, env)
+
+
+def _allocate_branch(root: Path, env: dict[str, str]) -> str:
+    base = fresh_branch_name(run_id=env.get("GITHUB_RUN_ID", ""))
+    name = base
+    n = 2
+    while _remote_branch_exists(name, root, env):
+        name = f"{base}-{n}"
+        n += 1
+        if n > 20:
+            raise PublishError("Could not allocate a fresh refresh branch")
+    _assert_branch_allowed(name)
+    return name
+
+
+def _merge_main(root: Path, env: dict[str, str]) -> None:
+    try:
+        _git(
+            ["merge", "origin/main", "--no-edit", "-m", "Merge main into arena catalog refresh"],
+            root,
+            env,
+        )
+    except PublishError:
+        _git_ok(["merge", "--abort"], root, env)
+        _git(
+            [
+                "merge",
+                "origin/main",
+                "-X",
+                "ours",
+                "--no-edit",
+                "-m",
+                "Merge main into arena catalog refresh",
+            ],
+            root,
+            env,
+        )
 
 
 def publish(root: Path, result_dir: Path, *, repo: str, env: dict[str, str] | None = None) -> str:
@@ -223,39 +287,17 @@ def publish(root: Path, result_dir: Path, *, repo: str, env: dict[str, str] | No
     _git_ok(["clean", "-fd", "--", "data/arena"], root, values)
     _git_ok(["checkout", "--", "arena/index.html", "index.html"], root, values)
     _git(["fetch", "origin", "main"], root, values)
-    branch_exists = _git_ok(["fetch", "origin", BOT_BRANCH], root, values)
-    number, url = _open_pr(repo, root, values)
-    if number is not None and not branch_exists:
-        raise PublishError("An open pull request exists but its branch could not be fetched")
+    number, url, head = _open_pr(repo, root, values)
     if number is not None:
-        _git(["checkout", "-B", BOT_BRANCH, f"origin/{BOT_BRANCH}"], root, values)
-        try:
-            _git(
-                ["merge", "origin/main", "--no-edit", "-m", "Merge main into arena catalog refresh"],
-                root,
-                values,
-            )
-        except PublishError:
-            _git_ok(["merge", "--abort"], root, values)
-            _git(
-                [
-                    "merge",
-                    "origin/main",
-                    "-X",
-                    "ours",
-                    "--no-edit",
-                    "-m",
-                    "Merge main into arena catalog refresh",
-                ],
-                root,
-                values,
-            )
-        leased: str | None = None
+        _assert_branch_allowed(head)
+        if not _git_ok(["fetch", "origin", head], root, values):
+            raise PublishError("An open pull request exists but its branch could not be fetched")
+        branch = head
+        _git(["checkout", "-B", branch, f"origin/{branch}"], root, values)
+        _merge_main(root, values)
     else:
-        leased = None
-        if branch_exists:
-            leased = _git(["rev-parse", f"origin/{BOT_BRANCH}"], root, values).strip()
-        _git(["checkout", "-B", BOT_BRANCH, "origin/main"], root, values)
+        branch = _allocate_branch(root, values)
+        _git(["checkout", "-B", branch, "origin/main"], root, values)
     for rel, blob in blobs.items():
         destination = _resolve(root, rel)
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -290,12 +332,12 @@ def publish(root: Path, result_dir: Path, *, repo: str, env: dict[str, str] | No
     if not message.is_file():
         raise PublishError("Commit message is missing")
     _git(["commit", "-F", str(message)], root, values)
-    _push(root, values, force_from=leased)
+    _push(root, values, branch)
     if number is not None:
         _edit_pr(number, result_dir, repo, root, values)
         print(f"Updated {url}")
         return "updated"
-    created = _create_pr(result_dir, repo, root, values)
+    created = _create_pr(branch, result_dir, repo, root, values)
     print(f"Opened {created}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary and created:
