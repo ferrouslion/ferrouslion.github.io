@@ -1,5 +1,6 @@
 # Refreshes data/arena/twitch.json and data/arena/youtube.json from official APIs.
-# Opens or updates a pull request. Does not merge and does not push to main.
+# Opens or updates a pull request from a fresh arena-catalog/refresh-... branch,
+# or fast-forwards the open refresh pull request. Does not merge and does not push to main.
 # Rumble stays in data/arena-vods.json. A missing secret skips that platform.
 
 name: Update Arena catalog

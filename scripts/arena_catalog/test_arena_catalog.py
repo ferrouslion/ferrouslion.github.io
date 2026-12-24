@@ -22,7 +22,12 @@ from scripts.arena_catalog.fetch import (
     youtube_document,
     youtube_kind,
 )
-from scripts.arena_catalog.publish import PublishError, publish
+from scripts.arena_catalog.publish import (
+    PublishError,
+    fresh_branch_name,
+    is_refresh_branch,
+    publish,
+)
 from scripts.arena_catalog.redact import redact
 from scripts.arena_catalog.render_static import (
     STATIC_LIMIT,
@@ -221,6 +226,10 @@ class ValidateTests(unittest.TestCase):
         self.assertNotIn("HEAD:main", workflow)
         self.assertNotIn("echo \"$TWITCH", workflow)
         self.assertNotIn("echo \"$YOUTUBE", workflow)
+        publish_src = (ROOT / "scripts" / "arena_catalog" / "publish.py").read_text(encoding="utf-8")
+        self.assertNotIn("--force", publish_src)
+        self.assertNotIn("force-with-lease", publish_src)
+        self.assertNotIn("HEAD:main", publish_src)
 
     def test_rejects_bad_records(self) -> None:
         document = twitch_document(
@@ -459,8 +468,37 @@ class PublishTests(unittest.TestCase):
         self.bin_dir = base / "bin"
         self.bin_dir.mkdir()
         self.gh_log = base / "gh.log"
+        self.git_log = base / "git.log"
         self.prs = base / "prs.json"
         self.prs.write_text("[]\n", encoding="utf-8")
+        real_git = shutil.which("git")
+        if not real_git:
+            raise AssertionError("git is required")
+        (self.bin_dir / "git").write_text(
+            "\n".join(
+                [
+                    "#!/usr/bin/env python3",
+                    "import json, os, sys",
+                    "from pathlib import Path",
+                    "args = sys.argv[1:]",
+                    "log = Path(os.environ['FAKE_GIT_LOG'])",
+                    "previous = log.read_text() if log.exists() else ''",
+                    "log.write_text(previous + json.dumps(args) + '\\n')",
+                    "if args and args[0] == 'push':",
+                    "    joined = ' '.join(args)",
+                    "    if any(flag == '-f' or flag.startswith('--force') for flag in args):",
+                    "        print('refusing force push', file=sys.stderr)",
+                    "        raise SystemExit(1)",
+                    "    if any(token in ('main', 'HEAD:main', 'refs/heads/main', 'HEAD:refs/heads/main') for token in args):",
+                    "        print('refusing to push main', file=sys.stderr)",
+                    "        raise SystemExit(1)",
+                    f"os.execv({real_git!r}, [{real_git!r}, *args])",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        (self.bin_dir / "git").chmod(0o755)
         (self.bin_dir / "gh").write_text(
             "\n".join(
                 [
@@ -494,7 +532,9 @@ class PublishTests(unittest.TestCase):
         self.env["PATH"] = str(self.bin_dir) + os.pathsep + self.env.get("PATH", "")
         self.env["FAKE_GH_LOG"] = str(self.gh_log)
         self.env["FAKE_GH_PRS"] = str(self.prs)
+        self.env["FAKE_GIT_LOG"] = str(self.git_log)
         self.env["GH_TOKEN"] = "ghp_thismustnotappearanywhere"
+        self.env["GITHUB_RUN_ID"] = "999001"
         self.env.pop("TWITCH_CLIENT_SECRET", None)
         self.env["GIT_TERMINAL_PROMPT"] = "0"
 
@@ -521,12 +561,73 @@ class PublishTests(unittest.TestCase):
         (self.result / "pr-body.md").write_text("Body without secrets.\n", encoding="utf-8")
         (self.result / "commit-message.txt").write_text("Refresh Arena video catalog\n", encoding="utf-8")
 
+    def _refresh_heads(self) -> list[str]:
+        listing = _git(self.remote, "for-each-ref", "--format=%(refname:short)", "refs/heads/arena-catalog/")
+        return [line for line in listing.splitlines() if line]
+
+    def _assert_safe_pushes(self) -> None:
+        if not self.git_log.exists():
+            return
+        for line in self.git_log.read_text(encoding="utf-8").splitlines():
+            if not line:
+                continue
+            args = json.loads(line)
+            if not args or args[0] != "push":
+                continue
+            self.assertFalse(any(flag == "-f" or str(flag).startswith("--force") for flag in args))
+            self.assertNotIn("main", args)
+            self.assertNotIn("HEAD:main", args)
+            self.assertNotIn("refs/heads/main", args)
+            self.assertNotIn("HEAD:refs/heads/main", args)
+
+    def test_refresh_branch_helpers(self) -> None:
+        self.assertTrue(is_refresh_branch("arena-catalog/refresh"))
+        self.assertTrue(is_refresh_branch("arena-catalog/refresh-20261224T000512Z-999001"))
+        self.assertFalse(is_refresh_branch("main"))
+        self.assertFalse(is_refresh_branch("arena-catalog/other"))
+        name = fresh_branch_name(now=NOW, run_id="999001")
+        self.assertEqual(name, "arena-catalog/refresh-20261216T203500Z-999001")
+        self.assertTrue(is_refresh_branch(name))
+
+    def test_creates_fresh_branch_when_leftover_refresh_exists(self) -> None:
+        _git(self.work, "checkout", "-b", "arena-catalog/refresh")
+        (self.work / "README.md").write_text("leftover refresh branch\n", encoding="utf-8")
+        _git(self.work, "add", "README.md")
+        _git(self.work, "commit", "-m", "leftover catalog branch")
+        _git(self.work, "push", "origin", "arena-catalog/refresh")
+        leftover = _git(self.remote, "rev-parse", "arena-catalog/refresh")
+        _git(self.work, "checkout", "main")
+        self._write_change("100")
+        action = publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
+        self.assertEqual(action, "created")
+        self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+        self.assertEqual(_git(self.remote, "rev-parse", "arena-catalog/refresh"), leftover)
+        heads = [name for name in self._refresh_heads() if name != "arena-catalog/refresh"]
+        self.assertEqual(len(heads), 1)
+        branch = heads[0]
+        self.assertTrue(branch.startswith("arena-catalog/refresh-"))
+        self.assertTrue(is_refresh_branch(branch))
+        branch_sha = _git(self.remote, "rev-parse", branch)
+        self.assertNotEqual(branch_sha, self.main_sha)
+        shown = _git(self.work, "show", f"{branch_sha}:data/arena/twitch.json")
+        self.assertIn('"id": "100"', shown)
+        log = self.gh_log.read_text(encoding="utf-8")
+        self.assertIn("pr", log)
+        self.assertIn("create", log)
+        self.assertIn(branch, log)
+        self.assertNotIn("ghp_thismustnotappearanywhere", log)
+        self._assert_safe_pushes()
+
     def test_creates_then_updates_without_pushing_main(self) -> None:
         self._write_change("100")
         action = publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
         self.assertEqual(action, "created")
         self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
-        branch_sha = _git(self.remote, "rev-parse", "arena-catalog/refresh")
+        heads = self._refresh_heads()
+        self.assertEqual(len(heads), 1)
+        branch = heads[0]
+        self.assertTrue(branch.startswith("arena-catalog/refresh-"))
+        branch_sha = _git(self.remote, "rev-parse", branch)
         self.assertNotEqual(branch_sha, self.main_sha)
         shown = _git(self.work, "show", f"{branch_sha}:data/arena/twitch.json")
         self.assertIn('"id": "100"', shown)
@@ -539,7 +640,7 @@ class PublishTests(unittest.TestCase):
                 [
                     {
                         "number": 41,
-                        "headRefName": "arena-catalog/refresh",
+                        "headRefName": branch,
                         "url": "https://github.com/ferrouslion/ferrouslion.github.io/pull/41",
                     }
                 ]
@@ -551,14 +652,55 @@ class PublishTests(unittest.TestCase):
         action = publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
         self.assertEqual(action, "updated")
         self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
-        self.assertIn(branch_sha, _git(self.work, "merge-base", "--is-ancestor", branch_sha, "origin/arena-catalog/refresh") or branch_sha)
+        self.assertEqual(self._refresh_heads(), [branch])
         # merge-base --is-ancestor exits 0 and prints nothing. Confirm the old commit remains.
-        self.assertEqual(_git(self.work, "merge-base", "--is-ancestor", branch_sha, "origin/arena-catalog/refresh"), "")
-        latest = _git(self.remote, "rev-parse", "arena-catalog/refresh")
+        self.assertEqual(_git(self.work, "merge-base", "--is-ancestor", branch_sha, f"origin/{branch}"), "")
+        latest = _git(self.remote, "rev-parse", branch)
         shown = _git(self.work, "show", f"{latest}:data/arena/twitch.json")
         self.assertIn('"id": "200"', shown)
         commands = [json.loads(line) for line in self.gh_log.read_text(encoding="utf-8").splitlines() if line]
         self.assertTrue(any(cmd[:2] == ["pr", "edit"] and cmd[2] == "41" for cmd in commands))
+        self._assert_safe_pushes()
+
+    def test_updates_open_pr_after_merging_origin_main(self) -> None:
+        self._write_change("100")
+        self.assertEqual(
+            publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env),
+            "created",
+        )
+        branch = self._refresh_heads()[0]
+        first_sha = _git(self.remote, "rev-parse", branch)
+        _git(self.work, "checkout", "main")
+        (self.work / "README.md").write_text("main moved\n", encoding="utf-8")
+        _git(self.work, "add", "README.md")
+        _git(self.work, "commit", "-m", "advance main")
+        _git(self.work, "push", "origin", "main")
+        new_main = _git(self.remote, "rev-parse", "main")
+        self.assertNotEqual(new_main, self.main_sha)
+        self.prs.write_text(
+            json.dumps(
+                [
+                    {
+                        "number": 41,
+                        "headRefName": branch,
+                        "url": "https://github.com/ferrouslion/ferrouslion.github.io/pull/41",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        self._write_change("200")
+        action = publish(self.work, self.result, repo="ferrouslion/ferrouslion.github.io", env=self.env)
+        self.assertEqual(action, "updated")
+        self.assertEqual(_git(self.remote, "rev-parse", "main"), new_main)
+        latest = _git(self.remote, "rev-parse", branch)
+        self.assertEqual(_git(self.work, "merge-base", "--is-ancestor", first_sha, latest), "")
+        self.assertEqual(_git(self.work, "merge-base", "--is-ancestor", new_main, latest), "")
+        shown = _git(self.work, "show", f"{latest}:data/arena/twitch.json")
+        self.assertIn('"id": "200"', shown)
+        readme = _git(self.work, "show", f"{latest}:README.md")
+        self.assertEqual(readme, "main moved")
+        self._assert_safe_pushes()
 
     def test_rejects_unexpected_path_and_redacts_gh_errors(self) -> None:
         self.result.mkdir()
@@ -575,6 +717,20 @@ class PublishTests(unittest.TestCase):
         self.assertNotIn("ghp_abcdefghijklmnopqrstuvwxyz", message)
         self.assertNotIn("ghp_thismustnotappearanywhere", message)
         self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+        self._assert_safe_pushes()
+
+    def test_refuses_main_and_force_push_targets(self) -> None:
+        from scripts.arena_catalog.publish import _assert_branch_allowed, _push
+
+        with self.assertRaises(PublishError):
+            _assert_branch_allowed("main")
+        with self.assertRaises(PublishError):
+            _assert_branch_allowed("master")
+        _git(self.work, "checkout", "main")
+        with self.assertRaises(PublishError):
+            _push(self.work, self.env, "arena-catalog/refresh-20261216T203500Z-999001")
+        self.assertEqual(_git(self.remote, "rev-parse", "main"), self.main_sha)
+        self._assert_safe_pushes()
 
 
 class StaticCardTests(unittest.TestCase):
