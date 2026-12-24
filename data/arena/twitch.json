@@ -3,7 +3,7 @@
   "login": "ferrouslion",
   "channelUrl": "https://www.twitch.tv/ferrouslion",
   "source": "Twitch Helix Get Videos (user login ferrouslion, type=all)",
-  "updatedAt": "2026-12-17T17:26:19Z",
+  "updatedAt": "2026-12-24T18:03:53Z",
   "items": [
     {
       "id": "2932822430",
@@ -21,15 +21,6 @@
       "watchUrl": "https://www.twitch.tv/videos/2927811057",
       "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/40776a561ee6bc4753ec_ferrouslion_322265142490_1794595299//thumb/thumb0-640x360.jpg",
       "durationSeconds": 4954,
-      "kind": "archive"
-    },
-    {
-      "id": "2908827287",
-      "title": "Beetlejuice, Beetlejuice, FerrousLion! 🎃 Freddy's got claws, I've got a shotgun | Fortnite Friday",
-      "publishedAt": "2026-10-23T20:31:00Z",
-      "watchUrl": "https://www.twitch.tv/videos/2908827287",
-      "thumbnailUrl": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/e72334a152469a8633f2_ferrouslion_322091854171_1792787455//thumb/thumb0-640x360.jpg",
-      "durationSeconds": 941,
       "kind": "archive"
     },
     {
