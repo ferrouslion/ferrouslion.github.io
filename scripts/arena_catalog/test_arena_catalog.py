@@ -785,16 +785,27 @@ class StaticCardTests(unittest.TestCase):
 
     def test_schedule_state_follows_notice_dates(self) -> None:
         html = (ROOT / "arena" / "index.html").read_text(encoding="utf-8")
-        during = apply_schedule_state(html, "2026-12-22")
-        self.assertIn('id="arena-schedule-status">On break</p>', during)
+        during = apply_schedule_state(html, "2026-12-28")
+        self.assertIn('id="arena-schedule-status">Regular schedule</p>', during)
         notice = during.split('id="schedule-special"', 1)[1].split(">", 1)[0]
         self.assertNotIn("hidden", notice)
-        after = apply_schedule_state(html, "2026-12-26")
+        self.assertIn('data-date="2027-01-01"', notice)
+        last_day = apply_schedule_state(html, "2027-01-01")
+        last_notice = last_day.split('id="schedule-special"', 1)[1].split(">", 1)[0]
+        self.assertNotIn("hidden", last_notice)
+        after = apply_schedule_state(html, "2027-01-02")
         self.assertIn('id="arena-schedule-status">Regular schedule</p>', after)
         expired = after.split('id="schedule-special"', 1)[1].split(">", 1)[0]
         self.assertIn("hidden", expired)
-        rendered_after = render_arena_html(ROOT, html, today="2026-12-26")
+        rendered_after = render_arena_html(ROOT, html, today="2027-01-02")
         self.assertIn('id="arena-schedule-status">Regular schedule</p>', rendered_after)
+        break_html = (
+            '<article class="card hairline schedule-special" id="schedule-special" data-date="2026-12-25">'
+            "</article>"
+            '<p class="arena-note" id="arena-schedule-status">Regular schedule</p>'
+        )
+        during_break = apply_schedule_state(break_html, "2026-12-22")
+        self.assertIn('id="arena-schedule-status">On break</p>', during_break)
 
     def test_homepage_schedule_status_follows_chicago_date(self) -> None:
         from datetime import datetime
@@ -809,10 +820,18 @@ class StaticCardTests(unittest.TestCase):
             "No streams this week &mdash; Christmas break. Streams resume Monday, Dec 28.",
         )
         after = homepage_schedule_status(datetime(2026, 12, 26, 12, 0, tzinfo=chicago))
-        self.assertEqual(after, "Next stream: Monday, Dec 28 · 5:30 PM CT")
+        self.assertEqual(after, "Next stream: Monday, Dec 28 · 1:30 PM CT")
         self.assertEqual(
             next_homepage_stream(datetime(2026, 12, 28, 20, 0, tzinfo=chicago)),
-            "Tuesday, Dec 29 · 5:30 PM CT",
+            "Monday, Dec 28 · 1:30 PM CT",
+        )
+        self.assertEqual(
+            next_homepage_stream(datetime(2026, 12, 30, 12, 0, tzinfo=chicago)),
+            "Wednesday, Dec 30 · 1:30 PM CT",
+        )
+        self.assertEqual(
+            next_homepage_stream(datetime(2027, 1, 2, 12, 0, tzinfo=chicago)),
+            "Monday, Jan 4 · 5:30 PM CT",
         )
         self.assertNotIn("[Day, Date]", after)
         self.assertNotIn("[Time]", after)
