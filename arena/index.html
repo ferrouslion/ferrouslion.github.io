@@ -129,16 +129,24 @@
 
         <section class="arena-platform" id="schedule" aria-labelledby="arena-schedule-title">
           <h2 id="arena-schedule-title" tabindex="-1">Weekly schedule</h2>
-          <p class="arena-note" id="arena-schedule-status">On break</p>
+          <p class="arena-note" id="arena-schedule-status">Regular schedule</p>
           <!--
             SCHEDULE NOTICE — date-gated in America/Chicago.
             data-date is the last Chicago day the notice shows, written YYYY-MM-DD.
             Static visibility is written by scripts.arena_catalog.render_static from those dates.
+            data-kind="override" marks a one-week schedule change that is not a break.
           -->
-          <article class="card hairline schedule-special" id="schedule-special" data-date="2026-12-25">
+          <article class="card hairline schedule-special" id="schedule-special" data-date="2027-01-01" data-kind="override">
             <p class="kicker">Schedule change</p>
-            <h3>No streams this week &mdash; Christmas break</h3>
-            <p>Mon, Dec 21 &ndash; Fri, Dec 25, 2026. Streams resume Monday, Dec 28.</p>
+            <h3>Mon, Dec 28, 2026 &ndash; Fri, Jan 1, 2027</h3>
+            <p>All five days start at 1:30 PM CT. The regular weekly schedule resumes after Friday, Jan 1.</p>
+            <ul>
+              <li>Mon, Dec 28 &mdash; Fortnite: <em>Back from Break: Winterfest Catch-Up</em></li>
+              <li>Tue, Dec 29 &mdash; Final Fantasy (Pixel Remaster): <em>Final Fantasy: The Game Pass Exit Run</em></li>
+              <li>Wed, Dec 30 &mdash; World of Warcraft: Forever: <em>Winter Veil &amp; The Leatherworking Push</em></li>
+              <li>Thu, Dec 31 &mdash; Enshrouded: <em>New Year's Eve Hearth Build in Enshrouded</em></li>
+              <li>Fri, Jan 1 &mdash; Fortnite: <em>Fortnite Friday: New Year's Day Drops</em></li>
+            </ul>
           </article>
           <ul class="schedule-grid">
             <li class="card hairline schedule-slot">

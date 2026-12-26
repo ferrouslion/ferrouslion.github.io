@@ -232,25 +232,26 @@
         <div class="schedule-strip">
           <!--
             SCHEDULE NOTICE — edit this block for a one-off special or one-off cancellation.
-            data-date is the event day in America/Chicago, written YYYY-MM-DD.
+            data-date is the last Chicago day the notice shows, written YYYY-MM-DD.
             The slot stays hidden after that Chicago date, so a stale notice never lingers.
             Optional data-start is the first Chicago day a notice shows, when it must not overlap an earlier one.
             Another .schedule-special article can sit alongside this one. Each uses its own dates.
             Leave data-date empty when there is no upcoming special or cancellation.
-            The Christmas break itself is the status line below, not a second notice.
+            data-kind="override" marks a one-week schedule change that is not a break.
           -->
-          <article class="card hairline schedule-special" id="schedule-special" data-date="" hidden></article>
-          <article class="card hairline schedule-special" data-date="2026-12-15" hidden>
+          <article class="card hairline schedule-special" id="schedule-special" data-date="2027-01-01" data-kind="override">
             <p class="kicker">Schedule change</p>
-            <h3>Tuesday, Dec 15 &mdash; no stream tonight</h3>
-            <p>World of Warcraft: Forever, "Hunting the Barrens" (5:30&ndash;7:30 PM CT) is canceled. Back on the regular schedule Thursday.</p>
+            <h3>Mon, Dec 28, 2026 &ndash; Fri, Jan 1, 2027</h3>
+            <p>All five days start at 1:30 PM CT. The regular weekly schedule resumes after Friday, Jan 1.</p>
+            <ul>
+              <li>Mon, Dec 28 &mdash; Fortnite: <em>Back from Break: Winterfest Catch-Up</em></li>
+              <li>Tue, Dec 29 &mdash; Final Fantasy (Pixel Remaster): <em>Final Fantasy: The Game Pass Exit Run</em></li>
+              <li>Wed, Dec 30 &mdash; World of Warcraft: Forever: <em>Winter Veil &amp; The Leatherworking Push</em></li>
+              <li>Thu, Dec 31 &mdash; Enshrouded: <em>New Year's Eve Hearth Build in Enshrouded</em></li>
+              <li>Fri, Jan 1 &mdash; Fortnite: <em>Fortnite Friday: New Year's Day Drops</em></li>
+            </ul>
           </article>
-          <article class="card hairline schedule-special" data-date="2026-12-17" data-start="2026-12-16" hidden>
-            <p class="kicker">Stream spotlight</p>
-            <h3>Thursday, Dec 17, 2026, 5:30&ndash;7:30 PM CT</h3>
-            <p>Fortnite, "Doomsday Island: Avengers or Doom?"</p>
-          </article>
-          <p class="schedule-status" id="home-schedule-status">No streams this week &mdash; Christmas break. Streams resume Monday, Dec 28.</p>
+          <p class="schedule-status" id="home-schedule-status">Next stream: Monday, Dec 28 · 1:30 PM CT</p>
           <p class="schedule-cadence">Mon/Tue/Thu 5:30&ndash;7:30 PM CT &middot; Fri 12:00&ndash;2:00 PM CT</p>
           <div class="live-links">
             <a class="btn btn-secondary" href="./arena/index.html">Full schedule in The Arena</a>
