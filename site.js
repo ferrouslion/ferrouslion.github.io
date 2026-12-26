@@ -426,7 +426,10 @@ function setupSpecialStream() {
   });
   const scheduleStatus = document.getElementById("arena-schedule-status");
   if (scheduleStatus) {
-    const onBreak = Array.from(document.querySelectorAll(".schedule-special")).some((slot) => !slot.hidden);
+    const onBreak = Array.from(document.querySelectorAll(".schedule-special")).some((slot) => {
+      if (slot.hidden) return false;
+      return (slot.getAttribute("data-kind") || "") !== "override";
+    });
     scheduleStatus.textContent = onBreak ? "On break" : "Regular schedule";
   }
 }
@@ -439,6 +442,16 @@ const STREAM_SLOTS = {
   Tuesday: { startHour: 17, startMinute: 30, endHour: 19, endMinute: 30, timeLabel: "5:30 PM" },
   Thursday: { startHour: 17, startMinute: 30, endHour: 19, endMinute: 30, timeLabel: "5:30 PM" },
   Friday: { startHour: 12, startMinute: 0, endHour: 14, endMinute: 0, timeLabel: "12:00 PM" },
+};
+const OVERRIDE_START = "2026-12-28";
+const OVERRIDE_END = "2027-01-01";
+const OVERRIDE_TIME_LABEL = "1:30 PM";
+const OVERRIDE_WEEKDAYS = {
+  Monday: true,
+  Tuesday: true,
+  Wednesday: true,
+  Thursday: true,
+  Friday: true,
 };
 
 function chicagoClock(now) {
@@ -518,6 +531,10 @@ function nextHomepageStream(now) {
       0,
       0
     )));
+    if (dateKey >= OVERRIDE_START && dateKey <= OVERRIDE_END) {
+      if (!OVERRIDE_WEEKDAYS[stamp.weekday]) continue;
+      return stamp.weekday + ", " + stamp.month + " " + stamp.day + " \u00b7 " + OVERRIDE_TIME_LABEL + " CT";
+    }
     const slot = STREAM_SLOTS[stamp.weekday];
     if (!slot) continue;
     if (offset === 0) {

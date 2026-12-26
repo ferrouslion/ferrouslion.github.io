@@ -25,7 +25,7 @@ The permanent weekly schedule is the grid on `/arena/` (`arena/index.html`, `#sc
 2. Edit only the affected `<li class="card hairline schedule-slot">` entries on `/arena/`.
 3. Open a pull request and wait for approval by number and exact head SHA.
 
-While Mon, Dec 21 through Fri, Dec 25, 2026, America/Chicago, is active, the homepage status line in the static HTML is `No streams this week — Christmas break. Streams resume Monday, Dec 28.` After that window, the catalog refresh rewrites the static line to the real next stream, such as `Next stream: Monday, Dec 28 · 5:30 PM CT`. `setupHomepageSchedule()` in `site.js` writes the same line when JavaScript runs. There is no live-status source, so the homepage does not show a live label.
+While Mon, Dec 21 through Fri, Dec 25, 2026, America/Chicago, is active, the homepage status line in the static HTML is `No streams this week — Christmas break. Streams resume Monday, Dec 28.` After that window, the catalog refresh rewrites the static line to the real next stream. During the Mon, Dec 28 through Fri, Jan 1, 2027 override, that line uses 1:30 PM CT, including Wednesday. After Jan 1, it returns to the standing cadence, such as `Next stream: Monday, Jan 4 · 5:30 PM CT`. `setupHomepageSchedule()` in `site.js` writes the same line when JavaScript runs. There is no live-status source, so the homepage does not show a live label.
 
 The same weekly pass compares the three newest Rumble VODs with the homepage list. The homepage displays only the newest of those three. See [rumble-vods.md](rumble-vods.md).
 
@@ -44,6 +44,7 @@ Notices are date-gated articles in `index.html`, placed in the homepage schedule
 - `data-date` is the last day the notice shows, in America/Chicago, written `YYYY-MM-DD`. For a one-day cancellation it is that day. For a multi-day break it is the last day of the break. The notice hides itself from the next Chicago day on.
 - Optional `data-start="YYYY-MM-DD"` is the first Chicago day the notice shows, when it must not appear before an earlier notice ends.
 - Several `.schedule-special` articles can sit side by side. Give `id="schedule-special"` to the current notice only.
+- `data-kind="override"` marks a schedule change that still has streams. The Arena label stays `Regular schedule` while that notice is visible. A cancellation or break notice without that attribute still sets `On break`.
 - The script that shows and hides notices is `setupSpecialStream()` in `site.js`.
 - Leave the permanent weekly grid on `/arena/` unchanged.
 - Expired notice articles stay hidden. They can be removed in a later approved pull request.

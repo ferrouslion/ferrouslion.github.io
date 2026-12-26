@@ -34,6 +34,10 @@ STREAM_SLOTS = {
     "Thursday": {"end_hour": 19, "end_minute": 30, "time": "5:30 PM"},
     "Friday": {"end_hour": 14, "end_minute": 0, "time": "12:00 PM"},
 }
+OVERRIDE_START = "2026-12-28"
+OVERRIDE_END = "2027-01-01"
+OVERRIDE_TIME = "1:30 PM"
+OVERRIDE_WEEKDAYS = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"}
 UTC_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 CHICAGO = ZoneInfo("America/Chicago")
@@ -413,19 +417,20 @@ def apply_schedule_state(html_text: str, today: str) -> str:
     notices = list(NOTICE_OPEN.finditer(html_text))
     if not notices:
         raise RenderError("arena/index.html is missing the schedule notice")
-    active = False
+    on_break = False
     pieces: list[str] = []
     cursor = 0
     for match in notices:
         attrs = match.group(1)
         show = notice_is_active(attrs, today)
-        active = active or show
+        if show and _attr(attrs, "data-kind") != "override":
+            on_break = True
         pieces.append(html_text[cursor : match.start()])
         pieces.append(_set_notice_hidden(match.group(0), hidden=not show))
         cursor = match.end()
     pieces.append(html_text[cursor:])
     text = "".join(pieces)
-    status = "On break" if active else "Regular schedule"
+    status = "On break" if on_break else "Regular schedule"
     pattern = re.compile(
         r'(<p class="arena-note" id="arena-schedule-status">)(.*?)(</p>)',
         re.DOTALL,
@@ -506,6 +511,10 @@ def next_homepage_stream(now: datetime | None = None) -> str:
         if is_always_off_day(key):
             continue
         weekday = WEEKDAYS[day.weekday()]
+        if OVERRIDE_START <= key <= OVERRIDE_END:
+            if weekday not in OVERRIDE_WEEKDAYS:
+                continue
+            return f"{weekday}, {UTC_MONTHS[day.month - 1]} {day.day} · {OVERRIDE_TIME} CT"
         slot = STREAM_SLOTS.get(weekday)
         if slot is None:
             continue

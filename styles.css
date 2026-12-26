@@ -823,6 +823,13 @@ section[id] {
 .schedule-special .kicker { margin-bottom: 0.35rem; }
 .schedule-special h3 { font-size: 1.25rem; margin: 0 0 0.4rem; }
 .schedule-special p { margin: 0; color: var(--silver); }
+.schedule-special ul {
+  margin: 0.7rem 0 0;
+  padding-left: 1.15rem;
+  color: var(--silver);
+}
+.schedule-special li + li { margin-top: 0.28rem; }
+.schedule-special em { font-style: italic; color: var(--white); }
 
 .schedule-grid {
   margin: 0;
