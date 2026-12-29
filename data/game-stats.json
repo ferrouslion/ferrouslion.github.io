@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "generated_at_ct": "Dec 29, 2026, 6:11 AM CT",
+  "games": [
+    {
+      "slug": "fortnite",
+      "title": "Fortnite",
+      "platform": "Epic Games",
+      "status": "active",
+      "refresh_mode": "api",
+      "as_of_ct": "Dec 29, 2026, 6:11 AM CT",
+      "source": "Epic FerrousLion via fortnite-api.com; not a live feed",
+      "verified_metrics": {
+        "battle_pass": {
+          "level": 58,
+          "progress_percent": 67,
+          "next_level": 59
+        },
+        "season_overall": {
+          "matches": 74,
+          "wins": 14,
+          "win_rate": 18.9,
+          "kills": 316,
+          "kd": 5.27,
+          "minutes_played": 767
+        },
+        "season_modes": [
+          {
+            "mode": "solo",
+            "label": "Solo",
+            "matches": 38,
+            "wins": 3,
+            "kd": 3.83
+          },
+          {
+            "mode": "duo",
+            "label": "Duo",
+            "matches": 13,
+            "wins": 0,
+            "kd": 3.69
+          },
+          {
+            "mode": "squad",
+            "label": "Squad",
+            "matches": 1,
+            "wins": 0,
+            "kd": 1.0
+          },
+          {
+            "mode": "ltm",
+            "label": "LTM",
+            "matches": 22,
+            "wins": 11,
+            "kd": 12.09
+          }
+        ],
+        "lifetime_overall": {
+          "matches": 8817,
+          "wins": 922,
+          "win_rate": 10.5,
+          "kills": 32815,
+          "kd": 4.16,
+          "minutes_played": 79731
+        }
+      },
+      "gap_note": null
+    },
+    {
+      "slug": "wow-forever",
+      "title": "World of Warcraft: Forever",
+      "platform": "PC",
+      "status": "manual_snapshot",
+      "refresh_mode": "manual",
+      "as_of_ct": "Level as of Dec 29, 2026; Leatherworking as of Dec 22, 2026",
+      "source": "Founder-reported progression",
+      "verified_metrics": {
+        "character": "Horde Skybridge elf Hunter (Beast Mastery early → Marksmanship)",
+        "level": 32,
+        "profession": "Leatherworking 100"
+      },
+      "gap_note": "Public Armory stats are not linked yet (in-game character name and region not on file)."
+    },
+    {
+      "slug": "enshrouded",
+      "title": "Enshrouded",
+      "platform": "Steam PC",
+      "status": "unavailable",
+      "refresh_mode": "none",
+      "as_of_ct": "Checked Dec 29, 2026",
+      "source": "Steam PC",
+      "verified_metrics": null,
+      "status_display": "Active playthrough (unfinished)",
+      "gap_note": "Personal playtime, progression, and achievements are not yet displayed because Steam game details are currently private."
+    },
+    {
+      "slug": "ff1-pixel-remaster",
+      "title": "Final Fantasy I (Pixel Remaster)",
+      "platform": "Xbox",
+      "status": "manual_snapshot",
+      "refresh_mode": "manual",
+      "as_of_ct": "Snapshot as of Dec 26, 2026",
+      "source": "Xbox FerrousLionX (PC Game Pass) · TrueAchievements",
+      "verified_metrics": {
+        "achievements": "16 of 23 unlocked (70% completion; 7 remaining)",
+        "time_played": "14h 34m (last played Jul 27, 2026)"
+      },
+      "gap_note": "Snapshot as of Dec 26, 2026; gamerscore and in-game party/location details omitted pending verification."
+    }
+  ]
+}

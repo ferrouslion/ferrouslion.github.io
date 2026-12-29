@@ -1,0 +1,86 @@
+# Refreshes Fortnite figures in data/game-stats.json from fortnite-api.com.
+# Manual and unavailable games stay as they are. A missing secret or a failed
+# request leaves the existing Fortnite snapshot unchanged.
+# This job may commit and push only data/game-stats.json to main.
+
+name: Update game stats
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 12:15 UTC. 6:15 AM US Central in standard time, 7:15 AM in daylight time.
+    - cron: "15 12 * * *"
+
+concurrency:
+  group: game-stats-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh Fortnite stats
+        env:
+          FORTNITE_API_KEY: ${{ secrets.FORTNITE_API_KEY }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -m scripts.game_stats.update --root .
+
+      - name: Validate game stats
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -m scripts.game_stats.validate --root .
+
+      - name: Guard paths, commit, and push
+        run: |
+          set -euo pipefail
+          unexpected=0
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            path="${line:3}"
+            case "$path" in
+              *" -> "*)
+                echo "Refusing to commit: unexpected rename $path" >&2
+                unexpected=1
+                ;;
+              "data/game-stats.json")
+                ;;
+              *)
+                echo "Refusing to commit: unexpected path $path" >&2
+                unexpected=1
+                ;;
+            esac
+          done < <(git status --porcelain)
+          if [ "$unexpected" -ne 0 ]; then
+            git status --porcelain >&2
+            exit 1
+          fi
+          git add -- data/game-stats.json
+          extra="$(git diff --cached --name-only | grep -v '^data/game-stats.json$' || true)"
+          if [ -n "$extra" ]; then
+            echo "Refusing to commit: staged paths other than data/game-stats.json" >&2
+            git diff --cached --name-only >&2
+            exit 1
+          fi
+          if git diff --cached --quiet; then
+            echo "No game stats changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh daily Arena game stats"
+          git push origin HEAD:main
