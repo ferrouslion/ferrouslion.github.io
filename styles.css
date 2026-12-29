@@ -1111,6 +1111,18 @@ section[id] {
   font-size: 0.85rem;
   line-height: 1.45;
 }
+.arena-game-link {
+  margin: 0.95rem 0 0;
+}
+.arena-game-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--gold);
+  font-weight: 600;
+}
+.arena-game-link a:hover { color: var(--white); }
+.arena-game-link a:focus-visible { box-shadow: var(--focus); }
 .arena-jump a {
   display: inline-flex;
   align-items: center;

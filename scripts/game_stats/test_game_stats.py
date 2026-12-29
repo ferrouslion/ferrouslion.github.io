@@ -12,7 +12,11 @@ from zoneinfo import ZoneInfo
 
 from scripts.game_stats.update import (
     ACCOUNT_NAME,
+    ARMORY_USER_AGENT,
+    WOW_PROFILE_URL,
+    extract_character_profile_state,
     format_ct,
+    metrics_from_armory_state,
     stats_url,
     update_game_stats,
 )
@@ -111,6 +115,86 @@ def stats_payload(*, time_window: str, account_id: str = EPIC_ID, **overrides) -
     return payload
 
 
+def profession(name: str, skill: int, max_skill: int) -> dict:
+    return {
+        "name": name,
+        "tiers": [{"name": name, "skillPoints": skill, "maxSkillPoints": max_skill}],
+    }
+
+
+def armory_state(**overrides) -> dict:
+    character = {
+        "name": "Egil",
+        "surname": "Strongbow",
+        "slug": "egil-strongbow",
+        "level": 32,
+        "region": "us",
+        "class": {"name": "Hunter"},
+        "faction": {"name": "Horde"},
+        "race": {"name": "Windshaper Skyborne"},
+        "ruleset": {"name": "Normal"},
+        "lastUpdatedTimestamp": {
+            "epoch": 1798524813000,
+            "iso8601": "2026-12-29T06:13:33Z",
+        },
+        "specs": [{"active": True, "name": "Beast Mastery", "spentPoints": 23}],
+        "pets": [
+            {
+                "active": True,
+                "summoned": True,
+                "name": "Aslan",
+                "level": 32,
+                "family": {"name": "Cat"},
+            }
+        ],
+        "professions": {
+            "primaries": [
+                profession("Leatherworking", 141, 225),
+                profession("Skinning", 224, 300),
+            ],
+            "secondaries": [
+                profession("Cooking", 72, 150),
+                profession("Fishing", 1, 75),
+                profession("First Aid", 81, 150),
+            ],
+        },
+        "stats": {
+            "basic": {
+                "primary": [
+                    {"enum": "HEALTH", "value": {"type": "WHOLE", "value": 1528}},
+                    {"enum": "MANA", "value": {"type": "WHOLE", "value": 1395}},
+                    {"enum": "ITEMLEVEL", "value": {"type": "WHOLE"}},
+                ],
+                "secondary": [
+                    {"enum": "ATTACKPOWER", "value": {"type": "WHOLE", "value": 220}},
+                ],
+            },
+            "overview": [
+                {"enum": "HEALTH", "value": {"type": "WHOLE", "value": 1528}},
+                {"enum": "MANA", "value": {"type": "WHOLE", "value": 1395}},
+                {"enum": "AGILITY", "value": {"type": "WHOLE", "value": 127}},
+                {"enum": "CRITICALSTRIKE", "value": {"type": "PERCENTAGE", "value": 4.7657003}},
+            ],
+        },
+    }
+    character.update(overrides)
+    return {"character": character, "summary": {"pets": character["pets"]}}
+
+
+def armory_html(state: dict | None = None) -> str:
+    payload = json.dumps(state if state is not None else armory_state(), separators=(",", ":"))
+    return (
+        "<!DOCTYPE html><html><body>"
+        '<script type="text/javascript" id="character-profile-mount-initial-state">'
+        f"var characterProfileInitialState = {payload};"
+        "</script></body></html>"
+    )
+
+
+def is_armory_url(url: str) -> bool:
+    return "worldofwarcraft.blizzard.com" in url and "egil-strongbow" in url
+
+
 class FakeHttp:
     def __init__(self, handler) -> None:
         self.handler = handler
@@ -128,10 +212,38 @@ def json_response(payload: dict, status: int = 200) -> tuple[int, bytes]:
     return status, json.dumps(payload).encode("utf-8")
 
 
+def html_response(html: str, status: int = 200) -> tuple[int, bytes]:
+    return status, html.encode("utf-8")
+
+
 def window_from_url(url: str) -> str:
     if "timeWindow=lifetime" in url:
         return "lifetime"
     return "season"
+
+
+def seed_armory_handler(url, headers, timeout):
+    return html_response(armory_html())
+
+
+def matching_fortnite_handler(url, headers, timeout):
+    window = window_from_url(url)
+    payload = stats_payload(time_window=window)
+    if window == "season":
+        payload["data"]["stats"]["all"]["overall"]["kd"] = 5.27
+        payload["data"]["stats"]["all"]["overall"]["winRate"] = 18.9
+    else:
+        payload["data"]["stats"]["all"]["overall"]["winRate"] = 10.5
+    return json_response(payload)
+
+
+def route_handler(fortnite_handler, armory_handler=seed_armory_handler):
+    def handler(url, headers, timeout):
+        if is_armory_url(url):
+            return armory_handler(url, headers, timeout)
+        return fortnite_handler(url, headers, timeout)
+
+    return handler
 
 
 class SchemaValidationTests(unittest.TestCase):
@@ -144,6 +256,13 @@ class SchemaValidationTests(unittest.TestCase):
         self.assertNotIn(EPIC_ID, encoded)
         self.assertNotIn("account_id", encoded)
         self.assertIsNone(document["games"][2]["verified_metrics"])
+        wow = document["games"][1]
+        self.assertEqual(wow["refresh_mode"], "api")
+        self.assertEqual(wow["status"], "active")
+        self.assertEqual(wow["profile_url"], WOW_PROFILE_URL)
+        self.assertIsNone(wow["gap_note"])
+        self.assertNotIn("item_level", encoded)
+        self.assertNotIn("legacy", encoded)
 
     def test_rejects_wrong_schema_version(self) -> None:
         document = seed_document()
@@ -166,6 +285,10 @@ class SchemaValidationTests(unittest.TestCase):
         document["games"][0]["verified_metrics"]["lifetime_overall"]["kd"] = float("inf")
         errors = validate_document(document)
         self.assertTrue(any("finite" in error for error in errors))
+        document = seed_document()
+        document["games"][1]["verified_metrics"]["combat"]["health"] = -1
+        errors = validate_document(document)
+        self.assertTrue(any("non-negative" in error for error in errors))
 
     def test_rejects_raw_epic_account_id_key_and_value(self) -> None:
         document = seed_document()
@@ -183,10 +306,57 @@ class SchemaValidationTests(unittest.TestCase):
         errors = validate_document(document)
         self.assertTrue(any("null" in error for error in errors))
 
+    def test_rejects_http_armory_url_and_omitted_fields(self) -> None:
+        document = seed_document()
+        document["games"][1]["profile_url"] = (
+            "http://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow"
+        )
+        errors = validate_document(document)
+        self.assertTrue(any("profile_url" in error for error in errors))
+        document = seed_document()
+        document["games"][1]["verified_metrics"]["item_level"] = 0
+        errors = validate_document(document)
+        self.assertTrue(any("item_level" in error or "omitted" in error for error in errors))
+        document = seed_document()
+        document["games"][1]["verified_metrics"]["legacy_tree_points"] = 12
+        errors = validate_document(document)
+        self.assertTrue(any("legacy_tree_points" in error or "omitted" in error for error in errors))
+
     def test_missing_file_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             errors = validate_path(Path(tmp) / STATS_REL)
             self.assertTrue(errors)
+
+
+class ArmoryParseTests(unittest.TestCase):
+    def test_extracts_character_profile_initial_state(self) -> None:
+        html = armory_html()
+        state = extract_character_profile_state(html)
+        metrics, stamp = metrics_from_armory_state(state)
+        self.assertEqual(metrics["character"]["name"], "Egil Strongbow")
+        self.assertEqual(metrics["character"]["level"], 32)
+        self.assertEqual(metrics["active_spec"]["name"], "Beast Mastery")
+        self.assertEqual(metrics["active_spec"]["points_spent"], 23)
+        self.assertEqual(metrics["active_pet"]["name"], "Aslan")
+        self.assertEqual(metrics["active_pet"]["family"], "Cat")
+        self.assertEqual(metrics["primary_professions"][0]["skill"], 141)
+        self.assertEqual(
+            [row["name"] for row in metrics["secondary_professions"]],
+            ["First Aid", "Cooking", "Fishing"],
+        )
+        self.assertEqual(metrics["combat"]["health"], 1528)
+        self.assertEqual(metrics["combat"]["crit_percent"], 5)
+        self.assertNotIn("item_level", metrics)
+        self.assertNotIn("legacy", json.dumps(metrics))
+        self.assertEqual(format_ct(stamp), "Dec 29, 2026, 12:13 AM CT")
+
+    def test_rejects_missing_or_malformed_state(self) -> None:
+        with self.assertRaises(Exception):
+            extract_character_profile_state("<html><body>no state</body></html>")
+        with self.assertRaises(Exception):
+            extract_character_profile_state(
+                "<script>var characterProfileInitialState = {not-json</script>"
+            )
 
 
 class UpdateTests(unittest.TestCase):
@@ -220,7 +390,7 @@ class UpdateTests(unittest.TestCase):
                 )
             return json_response(payload)
 
-        http = FakeHttp(handler)
+        http = FakeHttp(route_handler(handler))
         result = update_game_stats(
             self.root,
             env={"FORTNITE_API_KEY": API_KEY},
@@ -228,9 +398,10 @@ class UpdateTests(unittest.TestCase):
             http_get=http,
         )
         self.assertEqual(result, "updated")
-        self.assertEqual(len(http.calls), 2)
-        self.assertEqual(http.calls[0][0], stats_url("season"))
-        self.assertEqual(http.calls[1][0], stats_url("lifetime"))
+        fortnite_calls = [call for call in http.calls if not is_armory_url(call[0])]
+        self.assertEqual(len(fortnite_calls), 2)
+        self.assertEqual(fortnite_calls[0][0], stats_url("season"))
+        self.assertEqual(fortnite_calls[1][0], stats_url("lifetime"))
         document = self.current()
         self.assertEqual(validate_document(document), [])
         fortnite = document["games"][0]
@@ -249,20 +420,66 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(document["games"][2], self.seed["games"][2])
         self.assertEqual(document["games"][3], self.seed["games"][3])
 
-    def test_missing_secret_preserves_fortnite(self) -> None:
-        http = FakeHttp(lambda url, headers, timeout: (_ for _ in ()).throw(AssertionError("no fetch")))
+    def test_valid_armory_html_update(self) -> None:
+        def armory(url, headers, timeout):
+            self.assertEqual(headers.get("User-Agent"), ARMORY_USER_AGENT)
+            self.assertEqual(url, WOW_PROFILE_URL)
+            state = armory_state(level=33)
+            state["character"]["lastUpdatedTimestamp"] = {
+                "epoch": 1798611213000,
+                "iso8601": "2026-12-30T06:13:33Z",
+            }
+            return html_response(armory_html(state))
+
+        http = FakeHttp(route_handler(matching_fortnite_handler, armory))
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=http,
+        )
+        self.assertEqual(result, "updated")
+        document = self.current()
+        self.assertEqual(validate_document(document), [])
+        wow = document["games"][1]
+        self.assertEqual(wow["verified_metrics"]["character"]["level"], 33)
+        self.assertEqual(wow["as_of_ct"], "Dec 30, 2026, 12:13 AM CT")
+        self.assertEqual(wow["status"], "active")
+        self.assertEqual(wow["refresh_mode"], "api")
+        self.assertEqual(wow["profile_url"], WOW_PROFILE_URL)
+        self.assertIsNone(wow["gap_note"])
+        self.assertEqual(document["games"][0], self.seed["games"][0])
+        self.assertEqual(document["games"][2], self.seed["games"][2])
+        self.assertEqual(document["games"][3], self.seed["games"][3])
+        encoded = json.dumps(wow["verified_metrics"])
+        self.assertNotIn("item_level", encoded)
+        self.assertNotIn("legacy", encoded)
+        self.assertNotIn("achievements", encoded)
+
+    def test_missing_secret_preserves_fortnite_and_still_refreshes_wow(self) -> None:
+        def armory(url, headers, timeout):
+            return html_response(armory_html(armory_state(level=34)))
+
+        def fortnite(url, headers, timeout):
+            raise AssertionError("Fortnite should not be fetched without a key")
+
+        http = FakeHttp(route_handler(fortnite, armory))
         result = update_game_stats(self.root, env={}, now=NOW, http_get=http)
-        self.assertEqual(result, "unchanged")
-        self.assertEqual(http.calls, [])
-        self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
-        self.assertEqual(self.current()["games"][0]["as_of_ct"], "Dec 29, 2026, 6:11 AM CT")
+        self.assertEqual(result, "updated")
+        self.assertTrue(all(is_armory_url(url) for url, _headers in http.calls))
+        document = self.current()
+        self.assertEqual(document["games"][0], self.seed["games"][0])
+        self.assertEqual(document["games"][0]["as_of_ct"], "Dec 29, 2026, 6:11 AM CT")
+        self.assertEqual(document["games"][1]["verified_metrics"]["character"]["level"], 34)
+        self.assertEqual(document["games"][2], self.seed["games"][2])
+        self.assertEqual(document["games"][3], self.seed["games"][3])
 
     def test_blank_secret_preserves_fortnite(self) -> None:
         result = update_game_stats(
             self.root,
             env={"FORTNITE_API_KEY": "   "},
             now=NOW,
-            http_get=FakeHttp(lambda *args: (_ for _ in ()).throw(AssertionError("no fetch"))),
+            http_get=FakeHttp(route_handler(lambda *args: (_ for _ in ()).throw(AssertionError("no fetch")))),
         )
         self.assertEqual(result, "unchanged")
         self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
@@ -278,6 +495,7 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(result, "unchanged")
         self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
         self.assertEqual(self.current()["games"][0], self.seed["games"][0])
+        self.assertEqual(self.current()["games"][1], self.seed["games"][1])
 
     def test_timeout_fallback(self) -> None:
         http = FakeHttp(lambda url, headers, timeout: TimeoutError("timed out"))
@@ -290,6 +508,33 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(result, "unchanged")
         self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
 
+    def test_armory_http_and_timeout_fallback(self) -> None:
+        def armory_http(url, headers, timeout):
+            return 503, b"unavailable"
+
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=FakeHttp(route_handler(matching_fortnite_handler, armory_http)),
+        )
+        self.assertEqual(result, "unchanged")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
+        self.assertEqual(self.current()["games"][1]["as_of_ct"], "Dec 29, 2026, 12:13 AM CT")
+        self.assertEqual(self.current()["games"][1]["verified_metrics"]["character"]["level"], 32)
+
+        def armory_timeout(url, headers, timeout):
+            raise TimeoutError("timed out")
+
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=FakeHttp(route_handler(matching_fortnite_handler, armory_timeout)),
+        )
+        self.assertEqual(result, "unchanged")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
+
     def test_malformed_payload_fallback(self) -> None:
         def handler(url, headers, timeout):
             return 200, b"{not-json"
@@ -298,7 +543,7 @@ class UpdateTests(unittest.TestCase):
             self.root,
             env={"FORTNITE_API_KEY": API_KEY},
             now=NOW,
-            http_get=FakeHttp(handler),
+            http_get=FakeHttp(route_handler(handler)),
         )
         self.assertEqual(result, "unchanged")
         self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
@@ -312,35 +557,128 @@ class UpdateTests(unittest.TestCase):
             self.root,
             env={"FORTNITE_API_KEY": API_KEY},
             now=NOW,
-            http_get=FakeHttp(missing_fields),
+            http_get=FakeHttp(route_handler(missing_fields)),
         )
         self.assertEqual(result, "unchanged")
         self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
         self.assertEqual(self.current()["games"][0]["verified_metrics"]["season_overall"]["kills"], 316)
 
-    def test_diff_gate_identical_stats(self) -> None:
-        def handler(url, headers, timeout):
-            window = window_from_url(url)
-            payload = stats_payload(time_window=window)
-            if window == "season":
-                payload["data"]["stats"]["all"]["overall"]["kd"] = 5.27
-                payload["data"]["stats"]["all"]["overall"]["winRate"] = 18.9
-            else:
-                payload["data"]["stats"]["all"]["overall"]["winRate"] = 10.5
+    def test_malformed_armory_html_fallback(self) -> None:
+        def missing_state(url, headers, timeout):
+            return html_response("<html><body>Armory shell</body></html>")
+
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=FakeHttp(route_handler(matching_fortnite_handler, missing_state)),
+        )
+        self.assertEqual(result, "unchanged")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
+
+        def bad_json(url, headers, timeout):
+            return html_response(
+                "<script>var characterProfileInitialState = {nope</script>"
+            )
+
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=FakeHttp(route_handler(matching_fortnite_handler, bad_json)),
+        )
+        self.assertEqual(result, "unchanged")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
+        self.assertEqual(self.current()["games"][1], self.seed["games"][1])
+
+        def missing_health(url, headers, timeout):
+            state = armory_state()
+            state["character"]["stats"]["basic"]["primary"] = [
+                {"enum": "MANA", "value": {"type": "WHOLE", "value": 1395}}
+            ]
+            return html_response(armory_html(state))
+
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=FakeHttp(route_handler(matching_fortnite_handler, missing_health)),
+        )
+        self.assertEqual(result, "unchanged")
+        self.assertEqual(self.current()["games"][1]["verified_metrics"]["combat"]["health"], 1528)
+
+    def test_fortnite_failure_does_not_block_wow(self) -> None:
+        def fortnite(url, headers, timeout):
+            return 503, b"unavailable"
+
+        def armory(url, headers, timeout):
+            return html_response(armory_html(armory_state(level=35)))
+
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=FakeHttp(route_handler(fortnite, armory)),
+        )
+        self.assertEqual(result, "updated")
+        document = self.current()
+        self.assertEqual(document["games"][0], self.seed["games"][0])
+        self.assertEqual(document["games"][1]["verified_metrics"]["character"]["level"], 35)
+        self.assertEqual(document["games"][2], self.seed["games"][2])
+        self.assertEqual(document["games"][3], self.seed["games"][3])
+
+    def test_wow_failure_does_not_block_fortnite(self) -> None:
+        def fortnite(url, headers, timeout):
+            payload = stats_payload(time_window=window_from_url(url))
+            payload["data"]["battlePass"] = {"level": 62, "progress": 8}
             return json_response(payload)
 
+        def armory(url, headers, timeout):
+            return 500, b"nope"
+
+        result = update_game_stats(
+            self.root,
+            env={"FORTNITE_API_KEY": API_KEY},
+            now=NOW,
+            http_get=FakeHttp(route_handler(fortnite, armory)),
+        )
+        self.assertEqual(result, "updated")
+        document = self.current()
+        self.assertEqual(document["games"][0]["verified_metrics"]["battle_pass"]["level"], 62)
+        self.assertEqual(document["games"][1], self.seed["games"][1])
+        self.assertEqual(document["games"][2], self.seed["games"][2])
+        self.assertEqual(document["games"][3], self.seed["games"][3])
+
+    def test_diff_gate_identical_stats(self) -> None:
         before_mtime = self.path.stat().st_mtime_ns
         result = update_game_stats(
             self.root,
             env={"FORTNITE_API_KEY": API_KEY},
             now=NOW,
-            http_get=FakeHttp(handler),
+            http_get=FakeHttp(route_handler(matching_fortnite_handler)),
         )
         self.assertEqual(result, "unchanged")
         self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
         self.assertEqual(self.path.stat().st_mtime_ns, before_mtime)
         self.assertEqual(self.current()["generated_at_ct"], "Dec 29, 2026, 6:11 AM CT")
         self.assertEqual(self.current()["games"][0]["as_of_ct"], "Dec 29, 2026, 6:11 AM CT")
+        self.assertEqual(self.current()["games"][1]["as_of_ct"], "Dec 29, 2026, 12:13 AM CT")
+
+    def test_repeated_armory_failure_does_not_churn(self) -> None:
+        def armory(url, headers, timeout):
+            return 503, b"unavailable"
+
+        http = FakeHttp(route_handler(matching_fortnite_handler, armory))
+        first = update_game_stats(
+            self.root, env={"FORTNITE_API_KEY": API_KEY}, now=NOW, http_get=http
+        )
+        second = update_game_stats(
+            self.root, env={"FORTNITE_API_KEY": API_KEY}, now=NOW, http_get=http
+        )
+        self.assertEqual(first, "unchanged")
+        self.assertEqual(second, "unchanged")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
+        self.assertEqual(self.current()["games"][1]["status"], "active")
 
     def test_preserves_manual_and_unavailable_games(self) -> None:
         def handler(url, headers, timeout):
@@ -354,17 +692,21 @@ class UpdateTests(unittest.TestCase):
             self.root,
             env={"FORTNITE_API_KEY": API_KEY},
             now=NOW,
-            http_get=FakeHttp(handler),
+            http_get=FakeHttp(route_handler(handler)),
         )
         document = self.current()
-        self.assertEqual(document["games"][1], self.seed["games"][1])
         self.assertEqual(document["games"][2], self.seed["games"][2])
         self.assertEqual(document["games"][3], self.seed["games"][3])
         self.assertIsNone(document["games"][2]["verified_metrics"])
         self.assertNotEqual(document["games"][2]["verified_metrics"], 0)
+        self.assertEqual(document["games"][2]["status"], "unavailable")
+        self.assertEqual(document["games"][3]["status"], "manual_snapshot")
+        self.assertEqual(
+            document["games"][3]["verified_metrics"]["achievements"],
+            "16 of 23 unlocked (70% completion; 7 remaining)",
+        )
 
     def test_excludes_raw_epic_account_id(self) -> None:
-        # Force a write by changing battle pass so the account id would leak if copied.
         def changing(url, headers, timeout):
             payload = stats_payload(time_window=window_from_url(url), account_id=EPIC_ID)
             payload["data"]["battlePass"] = {"level": 61, "progress": 4}
@@ -374,7 +716,7 @@ class UpdateTests(unittest.TestCase):
             self.root,
             env={"FORTNITE_API_KEY": API_KEY},
             now=NOW,
-            http_get=FakeHttp(changing),
+            http_get=FakeHttp(route_handler(changing)),
         )
         text = self.path.read_text(encoding="utf-8")
         self.assertNotIn(EPIC_ID, text)
@@ -395,7 +737,7 @@ class UpdateTests(unittest.TestCase):
             self.root,
             env={"FORTNITE_API_KEY": API_KEY},
             now=NOW,
-            http_get=FakeHttp(handler),
+            http_get=FakeHttp(route_handler(handler)),
         )
         self.assertEqual(result, "unchanged")
         self.assertEqual(self.path.read_text(encoding="utf-8"), self.before)
@@ -405,6 +747,8 @@ class FormatTests(unittest.TestCase):
     def test_format_ct_matches_seed_style(self) -> None:
         stamp = datetime(2026, 12, 29, 6, 11, tzinfo=CHICAGO)
         self.assertEqual(format_ct(stamp), "Dec 29, 2026, 6:11 AM CT")
+        armory = datetime(2026, 12, 29, 0, 13, tzinfo=CHICAGO)
+        self.assertEqual(format_ct(armory), "Dec 29, 2026, 12:13 AM CT")
 
 
 if __name__ == "__main__":
