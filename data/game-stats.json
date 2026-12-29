@@ -69,16 +69,68 @@
       "slug": "wow-forever",
       "title": "World of Warcraft: Forever",
       "platform": "PC",
-      "status": "manual_snapshot",
-      "refresh_mode": "manual",
-      "as_of_ct": "Level as of Dec 29, 2026; Leatherworking as of Dec 22, 2026",
-      "source": "Founder-reported progression",
+      "status": "active",
+      "refresh_mode": "api",
+      "as_of_ct": "Dec 29, 2026, 12:13 AM CT",
+      "source": "WoW: Forever Armory · Egil Strongbow; not a live feed",
+      "profile_url": "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow",
       "verified_metrics": {
-        "character": "Horde Skybridge elf Hunter (Beast Mastery early → Marksmanship)",
-        "level": 32,
-        "profession": "Leatherworking 100"
+        "character": {
+          "name": "Egil Strongbow",
+          "region": "US",
+          "ruleset": "Normal",
+          "level": 32,
+          "faction": "Horde",
+          "race": "Windshaper Skyborne",
+          "class": "Hunter"
+        },
+        "active_spec": {
+          "name": "Beast Mastery",
+          "points_spent": 23
+        },
+        "active_pet": {
+          "name": "Aslan",
+          "level": 32,
+          "family": "Cat"
+        },
+        "primary_professions": [
+          {
+            "name": "Leatherworking",
+            "skill": 141,
+            "max_skill": 225
+          },
+          {
+            "name": "Skinning",
+            "skill": 224,
+            "max_skill": 300
+          }
+        ],
+        "secondary_professions": [
+          {
+            "name": "First Aid",
+            "skill": 81,
+            "max_skill": 150
+          },
+          {
+            "name": "Cooking",
+            "skill": 72,
+            "max_skill": 150
+          },
+          {
+            "name": "Fishing",
+            "skill": 1,
+            "max_skill": 75
+          }
+        ],
+        "combat": {
+          "health": 1528,
+          "mana": 1395,
+          "agility": 127,
+          "attack_power": 220,
+          "crit_percent": 5
+        }
       },
-      "gap_note": "Public Armory stats are not linked yet (in-game character name and region not on file)."
+      "gap_note": null
     },
     {
       "slug": "enshrouded",

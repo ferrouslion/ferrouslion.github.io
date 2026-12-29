@@ -1,6 +1,7 @@
-# Refreshes Fortnite figures in data/game-stats.json from fortnite-api.com.
-# Manual and unavailable games stay as they are. A missing secret or a failed
-# request leaves the existing Fortnite snapshot unchanged.
+# Refreshes Fortnite figures from fortnite-api.com and WoW: Forever figures
+# from the public Armory page into data/game-stats.json. Manual and unavailable
+# games stay as they are. A missing secret or a failed request leaves that
+# game's existing snapshot unchanged. Each game refreshes independently.
 # This job may commit and push only data/game-stats.json to main.
 
 name: Update game stats
@@ -34,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Refresh Fortnite stats
+      - name: Refresh Fortnite and WoW Forever stats
         env:
           FORTNITE_API_KEY: ${{ secrets.FORTNITE_API_KEY }}
           PYTHONDONTWRITEBYTECODE: "1"

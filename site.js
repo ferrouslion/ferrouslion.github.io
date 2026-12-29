@@ -960,6 +960,19 @@ const GAME_STATS_TITLES = {
 const GAME_MODE_ORDER = ["solo", "duo", "squad", "ltm"];
 const GAME_MODE_LABELS = { solo: "Solo", duo: "Duo", squad: "Squad", ltm: "LTM" };
 const EPIC_ACCOUNT_ID = /(?:^|[^0-9a-fA-F])[0-9a-fA-F]{32}(?:[^0-9a-fA-F]|$)/;
+const WOW_PROFILE_URL = "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow";
+const WOW_OMITTED_KEYS = {
+  item_level: true,
+  itemlevel: true,
+  hours_played: true,
+  achievements: true,
+  dungeons: true,
+  raids: true,
+  legacy: true,
+  legacy_points: true,
+  legacy_tree: true,
+  legacy_tree_points: true,
+};
 
 function gameStatsText(value) {
   return typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= 500;
@@ -1019,6 +1032,80 @@ function validFortniteMetrics(metrics) {
   return true;
 }
 
+function wowArmoryURL(value) {
+  const url = httpsURL(value);
+  if (!url) return null;
+  if (url.hostname !== "worldofwarcraft.blizzard.com") return null;
+  if (url.search || url.hash) return null;
+  const path = url.pathname.replace(/\/$/, "");
+  if (path !== "/en-us/forever/us/armory/character/egil-strongbow") return null;
+  return url.href.replace(/\/$/, "");
+}
+
+function wowHasOmittedField(value) {
+  if (Array.isArray(value)) return value.some(wowHasOmittedField);
+  if (value && typeof value === "object") {
+    return Object.keys(value).some((key) => {
+      const folded = key.replace(/-/g, "_").toLowerCase();
+      if (WOW_OMITTED_KEYS[folded]) return true;
+      return wowHasOmittedField(value[key]);
+    });
+  }
+  return false;
+}
+
+function validWowProfession(row) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+  if (!gameStatsText(row.name) || !gameStatsNumber(row.skill, true) || !gameStatsNumber(row.max_skill, true)) {
+    return false;
+  }
+  return row.max_skill >= 1 && row.skill <= row.max_skill;
+}
+
+function validWowProfessionList(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return false;
+  const seen = {};
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    if (!validWowProfession(row) || seen[row.name]) return false;
+    seen[row.name] = true;
+  }
+  return true;
+}
+
+function validWowMetrics(metrics) {
+  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return false;
+  if (wowHasOmittedField(metrics)) return false;
+  const character = metrics.character;
+  const spec = metrics.active_spec;
+  const pet = metrics.active_pet;
+  const combat = metrics.combat;
+  if (!character || typeof character !== "object" || Array.isArray(character)) return false;
+  if (!spec || typeof spec !== "object" || Array.isArray(spec)) return false;
+  if (!pet || typeof pet !== "object" || Array.isArray(pet)) return false;
+  if (!combat || typeof combat !== "object" || Array.isArray(combat)) return false;
+  if (!gameStatsText(character.name) || !gameStatsText(character.region) || !gameStatsText(character.ruleset)) {
+    return false;
+  }
+  if (!gameStatsText(character.faction) || !gameStatsText(character.race) || !gameStatsText(character.class)) {
+    return false;
+  }
+  if (!gameStatsNumber(character.level, true) || character.level < 1) return false;
+  if (!gameStatsText(spec.name) || !gameStatsNumber(spec.points_spent, true)) return false;
+  if (!gameStatsText(pet.name) || !gameStatsText(pet.family) || !gameStatsNumber(pet.level, true) || pet.level < 1) {
+    return false;
+  }
+  if (!validWowProfessionList(metrics.primary_professions) || !validWowProfessionList(metrics.secondary_professions)) {
+    return false;
+  }
+  return gameStatsNumber(combat.health, true)
+    && gameStatsNumber(combat.mana, true)
+    && gameStatsNumber(combat.agility, true)
+    && gameStatsNumber(combat.attack_power, true)
+    && gameStatsNumber(combat.crit_percent, true)
+    && combat.crit_percent <= 100;
+}
+
 function validGameStatsDocument(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
   if (data.schema_version !== 1 || !gameStatsText(data.generated_at_ct)) return false;
@@ -1035,12 +1122,10 @@ function validGameStatsDocument(data) {
       if (game.refresh_mode !== "api" || (game.status !== "active" && game.status !== "stale")) return false;
       if (!validFortniteMetrics(game.verified_metrics)) return false;
     } else if (slug === "wow-forever") {
-      const metrics = game.verified_metrics;
-      if (game.refresh_mode !== "manual" || game.status !== "manual_snapshot") return false;
-      if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return false;
-      if (!gameStatsText(metrics.character) || !gameStatsText(metrics.profession) || !gameStatsNumber(metrics.level, true)) {
-        return false;
-      }
+      if (game.refresh_mode !== "api" || (game.status !== "active" && game.status !== "stale")) return false;
+      if (game.gap_note != null) return false;
+      if (wowArmoryURL(game.profile_url) !== WOW_PROFILE_URL) return false;
+      if (!validWowMetrics(game.verified_metrics)) return false;
     } else if (slug === "enshrouded") {
       if (game.refresh_mode !== "none" || game.status !== "unavailable") return false;
       if (game.verified_metrics != null) return false;
@@ -1074,8 +1159,9 @@ function formatMatchWord(matches) {
 }
 
 function gameAsOfLine(game) {
-  if (game.slug === "fortnite") return "Snapshot as of " + game.as_of_ct + " (" + game.source + ").";
-  if (game.slug === "wow-forever") return game.source + " (" + game.as_of_ct + ").";
+  if (game.slug === "fortnite" || game.slug === "wow-forever") {
+    return "Snapshot as of " + game.as_of_ct + " (" + game.source + ").";
+  }
   if (game.slug === "enshrouded") return game.source + " · " + game.as_of_ct + ".";
   const parts = game.source.split(" · ");
   if (parts.length === 2) return parts[0] + " · " + game.as_of_ct + " (" + parts[1] + ").";
@@ -1114,6 +1200,49 @@ function fortniteModeList(modes) {
   return list;
 }
 
+function wowCharacterLine(character) {
+  return character.name + " (" + character.region + " · " + character.ruleset
+    + " · Level " + character.level + " " + character.faction + " "
+    + character.race + " " + character.class + ")";
+}
+
+function wowProfessionList(rows) {
+  const list = document.createElement("ul");
+  list.className = "arena-game-modes";
+  rows.forEach((row) => {
+    const item = document.createElement("li");
+    item.textContent = row.name + " " + row.skill + " / " + row.max_skill;
+    list.append(item);
+  });
+  return list;
+}
+
+function wowCombatLine(combat) {
+  return "Health " + formatGameCount(combat.health)
+    + " · Mana " + formatGameCount(combat.mana)
+    + " · Agility " + formatGameCount(combat.agility)
+    + " · Attack Power " + formatGameCount(combat.attack_power)
+    + " · Crit " + combat.crit_percent + "%";
+}
+
+function wowArmoryLink(profileUrl) {
+  const href = wowArmoryURL(profileUrl);
+  if (href !== WOW_PROFILE_URL) return null;
+  const wrap = document.createElement("p");
+  wrap.className = "arena-game-link";
+  const link = document.createElement("a");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.append(document.createTextNode("View Armory profile"));
+  const opened = document.createElement("span");
+  opened.className = "sr-only";
+  opened.textContent = " (opens in a new tab)";
+  link.append(opened);
+  wrap.append(link);
+  return wrap;
+}
+
 function fillGameCard(article, game) {
   const headingId = GAME_STATS_HEADINGS[game.slug];
   article.className = "card hairline arena-game";
@@ -1138,9 +1267,21 @@ function fillGameCard(article, game) {
     appendGameField(fields, "Current Season by Mode", fortniteModeList(metrics.season_modes));
     appendGameField(fields, "Lifetime (API Overall)", fortniteOverallLine(metrics.lifetime_overall));
   } else if (game.slug === "wow-forever") {
-    appendGameField(fields, "Character", game.verified_metrics.character);
-    appendGameField(fields, "Level", String(game.verified_metrics.level));
-    appendGameField(fields, "Profession", game.verified_metrics.profession);
+    const metrics = game.verified_metrics;
+    appendGameField(fields, "Character", wowCharacterLine(metrics.character));
+    appendGameField(
+      fields,
+      "Active Spec",
+      metrics.active_spec.name + " (" + metrics.active_spec.points_spent + " points spent)"
+    );
+    appendGameField(
+      fields,
+      "Active Pet",
+      metrics.active_pet.name + " (Level " + metrics.active_pet.level + " " + metrics.active_pet.family + ")"
+    );
+    appendGameField(fields, "Primary Professions", wowProfessionList(metrics.primary_professions));
+    appendGameField(fields, "Secondary Professions", wowProfessionList(metrics.secondary_professions));
+    appendGameField(fields, "Combat Snapshot", wowCombatLine(metrics.combat));
   } else if (game.slug === "enshrouded") {
     appendGameField(fields, "Status", game.status_display);
   } else {
@@ -1148,6 +1289,10 @@ function fillGameCard(article, game) {
     appendGameField(fields, "Time Played", game.verified_metrics.time_played);
   }
   const nodes = [asOf, heading, fields];
+  if (game.slug === "wow-forever") {
+    const armory = wowArmoryLink(game.profile_url);
+    if (armory) nodes.push(armory);
+  }
   if (typeof game.gap_note === "string" && game.gap_note) {
     const gap = document.createElement("p");
     gap.className = "arena-game-gap";

@@ -3,6 +3,8 @@
 The document holds four Current Games cards in a fixed order. Numbers must be
 finite and non-negative. Raw Epic account IDs are rejected. Unavailable games
 must keep ``verified_metrics`` null so the page never stores a stand-in zero.
+World of Warcraft: Forever stores Armory fields only; item level, hours played,
+achievements, dungeons, raids, and Legacy tree points are rejected.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import math
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 SCHEMA_VERSION = 1
 STATS_REL = "data/game-stats.json"
@@ -28,7 +31,7 @@ GAME_TITLES = {
 }
 GAME_REFRESH = {
     "fortnite": "api",
-    "wow-forever": "manual",
+    "wow-forever": "api",
     "enshrouded": "none",
     "ff1-pixel-remaster": "manual",
 }
@@ -36,6 +39,11 @@ STATUSES = frozenset({"active", "stale", "manual_snapshot", "unavailable"})
 REFRESH_MODES = frozenset({"api", "manual", "none"})
 MODE_ORDER = ("solo", "duo", "squad", "ltm")
 MODE_LABELS = {"solo": "Solo", "duo": "Duo", "squad": "Squad", "ltm": "LTM"}
+WOW_PROFILE_URL = (
+    "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow"
+)
+WOW_ARMORY_HOST = "worldofwarcraft.blizzard.com"
+WOW_ARMORY_PATH = "/en-us/forever/us/armory/character/egil-strongbow"
 
 TOP_LEVEL_KEYS = frozenset({"schema_version", "generated_at_ct", "games"})
 GAME_KEYS = frozenset(
@@ -50,9 +58,10 @@ GAME_KEYS = frozenset(
         "verified_metrics",
         "gap_note",
         "status_display",
+        "profile_url",
     }
 )
-REQUIRED_GAME_KEYS = GAME_KEYS - {"status_display"}
+REQUIRED_GAME_KEYS = GAME_KEYS - {"status_display", "profile_url"}
 
 FORTNITE_METRIC_KEYS = frozenset(
     {"battle_pass", "season_overall", "season_modes", "lifetime_overall"}
@@ -60,7 +69,41 @@ FORTNITE_METRIC_KEYS = frozenset(
 BATTLE_PASS_KEYS = frozenset({"level", "progress_percent", "next_level"})
 OVERALL_KEYS = frozenset({"matches", "wins", "win_rate", "kills", "kd", "minutes_played"})
 MODE_KEYS = frozenset({"mode", "label", "matches", "wins", "kd"})
-WOW_METRIC_KEYS = frozenset({"character", "level", "profession"})
+WOW_METRIC_KEYS = frozenset(
+    {
+        "character",
+        "active_spec",
+        "active_pet",
+        "primary_professions",
+        "secondary_professions",
+        "combat",
+    }
+)
+WOW_CHARACTER_KEYS = frozenset(
+    {"name", "region", "ruleset", "level", "faction", "race", "class"}
+)
+WOW_SPEC_KEYS = frozenset({"name", "points_spent"})
+WOW_PET_KEYS = frozenset({"name", "level", "family"})
+WOW_PROFESSION_KEYS = frozenset({"name", "skill", "max_skill"})
+WOW_COMBAT_KEYS = frozenset({"health", "mana", "agility", "attack_power", "crit_percent"})
+WOW_OMITTED_KEYS = frozenset(
+    {
+        "item_level",
+        "itemlevel",
+        "equipped_item_level",
+        "hours_played",
+        "hours",
+        "time_played",
+        "achievements",
+        "achievement_points",
+        "dungeons",
+        "raids",
+        "legacy",
+        "legacy_points",
+        "legacy_tree",
+        "legacy_tree_points",
+    }
+)
 FF1_METRIC_KEYS = frozenset({"achievements", "time_played"})
 
 _EPIC_ID_RE = re.compile(r"^[0-9a-fA-F]{32}$", re.ASCII)
@@ -140,6 +183,29 @@ def _number_problem(value: object, pointer: str, *, integer: bool = False) -> st
     return None
 
 
+def _positive_int_problem(value: object, pointer: str) -> str | None:
+    problem = _number_problem(value, pointer, integer=True)
+    if problem:
+        return problem
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value < 1:
+        return f"{pointer}: must be a positive integer"
+    return None
+
+
+def is_wow_armory_url(value: object) -> bool:
+    if not isinstance(value, str) or value != value.strip() or not value:
+        return False
+    parts = urlsplit(value)
+    if parts.scheme != "https" or parts.username or parts.password:
+        return False
+    if parts.hostname != WOW_ARMORY_HOST:
+        return False
+    if parts.query or parts.fragment:
+        return False
+    path = parts.path.rstrip("/")
+    return path == WOW_ARMORY_PATH
+
+
 def _collect_epic_ids(value: object, parts: list[object], errors: list[str]) -> None:
     if isinstance(value, dict):
         for key, child in value.items():
@@ -162,6 +228,23 @@ def _collect_epic_ids(value: object, parts: list[object], errors: list[str]) -> 
         return
     if isinstance(value, str) and _EPIC_ID_IN_TEXT_RE.search(value):
         errors.append(f"{_pointer(parts)}: raw Epic account ID values are not allowed")
+
+
+def _collect_wow_omitted(value: object, parts: list[object], errors: list[str]) -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            folded = str(key).replace("-", "_").lower()
+            compact = folded.replace("_", "")
+            pointer = _pointer(parts + [key])
+            if folded in WOW_OMITTED_KEYS or compact in {
+                item.replace("_", "") for item in WOW_OMITTED_KEYS
+            }:
+                errors.append(f"{pointer}: omitted Armory field is not allowed")
+            _collect_wow_omitted(child, parts + [key], errors)
+        return
+    if isinstance(value, list):
+        for index, child in enumerate(value):
+            _collect_wow_omitted(child, parts + [index], errors)
 
 
 def _unknown_keys(document: dict, allowed: frozenset[str], pointer: str) -> list[str]:
@@ -283,23 +366,144 @@ def _validate_fortnite_metrics(value: object, pointer: str) -> list[str]:
     return errors
 
 
+def _validate_wow_profession(value: object, pointer: str) -> list[str]:
+    if not isinstance(value, dict):
+        return [f"{pointer}: must be an object"]
+    errors = _unknown_keys(value, WOW_PROFESSION_KEYS, pointer)
+    errors.extend(_require_keys(value, WOW_PROFESSION_KEYS, pointer))
+    if "name" in value:
+        problem = _string_problem(value["name"], f"{pointer}/name")
+        if problem:
+            errors.append(problem)
+    if "skill" in value:
+        problem = _number_problem(value["skill"], f"{pointer}/skill", integer=True)
+        if problem:
+            errors.append(problem)
+    if "max_skill" in value:
+        problem = _positive_int_problem(value["max_skill"], f"{pointer}/max_skill")
+        if problem:
+            errors.append(problem)
+    skill = value.get("skill")
+    max_skill = value.get("max_skill")
+    if (
+        isinstance(skill, (int, float))
+        and isinstance(max_skill, (int, float))
+        and not isinstance(skill, bool)
+        and not isinstance(max_skill, bool)
+        and skill > max_skill
+    ):
+        errors.append(f"{pointer}/skill: cannot exceed max_skill")
+    return errors
+
+
+def _validate_wow_profession_list(value: object, pointer: str) -> list[str]:
+    if not isinstance(value, list):
+        return [f"{pointer}: must be an array"]
+    if not value:
+        return [f"{pointer}: must not be empty"]
+    errors: list[str] = []
+    seen: set[str] = set()
+    for index, row in enumerate(value):
+        row_pointer = f"{pointer}/{index}"
+        errors.extend(_validate_wow_profession(row, row_pointer))
+        if isinstance(row, dict) and isinstance(row.get("name"), str):
+            name = row["name"]
+            if name in seen:
+                errors.append(f"{row_pointer}/name: must be unique")
+            seen.add(name)
+    return errors
+
+
 def _validate_wow_metrics(value: object, pointer: str) -> list[str]:
     if not isinstance(value, dict):
         return [f"{pointer}: must be an object"]
     errors = _unknown_keys(value, WOW_METRIC_KEYS, pointer)
     errors.extend(_require_keys(value, WOW_METRIC_KEYS, pointer))
-    if "character" in value:
-        problem = _string_problem(value["character"], f"{pointer}/character")
-        if problem:
-            errors.append(problem)
-    if "profession" in value:
-        problem = _string_problem(value["profession"], f"{pointer}/profession")
-        if problem:
-            errors.append(problem)
-    if "level" in value:
-        problem = _number_problem(value["level"], f"{pointer}/level", integer=True)
-        if problem:
-            errors.append(problem)
+    _collect_wow_omitted(value, [part for part in pointer.strip("/").split("/") if part], errors)
+
+    character = value.get("character")
+    character_pointer = f"{pointer}/character"
+    if not isinstance(character, dict):
+        errors.append(f"{character_pointer}: must be an object")
+    else:
+        errors.extend(_unknown_keys(character, WOW_CHARACTER_KEYS, character_pointer))
+        errors.extend(_require_keys(character, WOW_CHARACTER_KEYS, character_pointer))
+        for key in ("name", "region", "ruleset", "faction", "race", "class"):
+            if key in character:
+                problem = _string_problem(character[key], f"{character_pointer}/{key}")
+                if problem:
+                    errors.append(problem)
+        if "level" in character:
+            problem = _positive_int_problem(character["level"], f"{character_pointer}/level")
+            if problem:
+                errors.append(problem)
+
+    spec = value.get("active_spec")
+    spec_pointer = f"{pointer}/active_spec"
+    if not isinstance(spec, dict):
+        errors.append(f"{spec_pointer}: must be an object")
+    else:
+        errors.extend(_unknown_keys(spec, WOW_SPEC_KEYS, spec_pointer))
+        errors.extend(_require_keys(spec, WOW_SPEC_KEYS, spec_pointer))
+        if "name" in spec:
+            problem = _string_problem(spec["name"], f"{spec_pointer}/name")
+            if problem:
+                errors.append(problem)
+        if "points_spent" in spec:
+            problem = _number_problem(spec["points_spent"], f"{spec_pointer}/points_spent", integer=True)
+            if problem:
+                errors.append(problem)
+
+    pet = value.get("active_pet")
+    pet_pointer = f"{pointer}/active_pet"
+    if not isinstance(pet, dict):
+        errors.append(f"{pet_pointer}: must be an object")
+    else:
+        errors.extend(_unknown_keys(pet, WOW_PET_KEYS, pet_pointer))
+        errors.extend(_require_keys(pet, WOW_PET_KEYS, pet_pointer))
+        for key in ("name", "family"):
+            if key in pet:
+                problem = _string_problem(pet[key], f"{pet_pointer}/{key}")
+                if problem:
+                    errors.append(problem)
+        if "level" in pet:
+            problem = _positive_int_problem(pet["level"], f"{pet_pointer}/level")
+            if problem:
+                errors.append(problem)
+
+    if "primary_professions" in value:
+        errors.extend(
+            _validate_wow_profession_list(value["primary_professions"], f"{pointer}/primary_professions")
+        )
+    if "secondary_professions" in value:
+        errors.extend(
+            _validate_wow_profession_list(
+                value["secondary_professions"], f"{pointer}/secondary_professions"
+            )
+        )
+
+    combat = value.get("combat")
+    combat_pointer = f"{pointer}/combat"
+    if not isinstance(combat, dict):
+        errors.append(f"{combat_pointer}: must be an object")
+    else:
+        errors.extend(_unknown_keys(combat, WOW_COMBAT_KEYS, combat_pointer))
+        errors.extend(_require_keys(combat, WOW_COMBAT_KEYS, combat_pointer))
+        for key in ("health", "mana", "agility", "attack_power"):
+            if key in combat:
+                problem = _number_problem(combat[key], f"{combat_pointer}/{key}", integer=True)
+                if problem:
+                    errors.append(problem)
+        if "crit_percent" in combat:
+            problem = _number_problem(combat["crit_percent"], f"{combat_pointer}/crit_percent", integer=True)
+            if problem:
+                errors.append(problem)
+            elif (
+                isinstance(combat["crit_percent"], (int, float))
+                and not isinstance(combat["crit_percent"], bool)
+                and combat["crit_percent"] > 100
+            ):
+                errors.append(f"{combat_pointer}/crit_percent: cannot exceed 100")
     return errors
 
 
@@ -354,6 +558,10 @@ def _validate_game(game: object, index: int) -> list[str]:
         problem = _string_problem(game["status_display"], f"{pointer}/status_display")
         if problem:
             errors.append(problem)
+    if expected_slug != "wow-forever" and "profile_url" in game:
+        errors.append(f"{pointer}/profile_url: is only allowed for wow-forever")
+    if expected_slug != "enshrouded" and "status_display" in game:
+        errors.append(f"{pointer}/status_display: is only allowed for unavailable games")
 
     metrics = game.get("verified_metrics")
     metrics_pointer = f"{pointer}/verified_metrics"
@@ -373,11 +581,16 @@ def _validate_game(game: object, index: int) -> list[str]:
             errors.append(f"{pointer}/status: must be active or stale")
         errors.extend(_validate_fortnite_metrics(metrics, metrics_pointer))
     elif expected_slug == "wow-forever":
-        if status != "manual_snapshot":
-            errors.append(f"{pointer}/status: must be manual_snapshot")
+        if status not in {"active", "stale"}:
+            errors.append(f"{pointer}/status: must be active or stale")
+        profile = game.get("profile_url")
+        if "profile_url" not in game:
+            errors.append(f"{pointer}/profile_url: is required")
+        elif not is_wow_armory_url(profile):
+            errors.append(f"{pointer}/profile_url: must be the https WoW: Forever Armory URL")
         errors.extend(_validate_wow_metrics(metrics, metrics_pointer))
-        if gap is None:
-            errors.append(f"{pointer}/gap_note: is required")
+        if gap is not None:
+            errors.append(f"{pointer}/gap_note: must be null once the Armory is linked")
     elif expected_slug == "ff1-pixel-remaster":
         if status != "manual_snapshot":
             errors.append(f"{pointer}/status: must be manual_snapshot")
