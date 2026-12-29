@@ -944,6 +944,239 @@ function loadArenaCatalog() {
   });
 }
 
+const GAME_STATS_ORDER = ["fortnite", "wow-forever", "enshrouded", "ff1-pixel-remaster"];
+const GAME_STATS_HEADINGS = {
+  fortnite: "arena-game-fortnite",
+  "wow-forever": "arena-game-wow",
+  enshrouded: "arena-game-enshrouded",
+  "ff1-pixel-remaster": "arena-game-ff1",
+};
+const GAME_STATS_TITLES = {
+  fortnite: "Fortnite",
+  "wow-forever": "World of Warcraft: Forever",
+  enshrouded: "Enshrouded",
+  "ff1-pixel-remaster": "Final Fantasy I (Pixel Remaster)",
+};
+const GAME_MODE_ORDER = ["solo", "duo", "squad", "ltm"];
+const GAME_MODE_LABELS = { solo: "Solo", duo: "Duo", squad: "Squad", ltm: "LTM" };
+const EPIC_ACCOUNT_ID = /(?:^|[^0-9a-fA-F])[0-9a-fA-F]{32}(?:[^0-9a-fA-F]|$)/;
+
+function gameStatsText(value) {
+  return typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= 500;
+}
+
+function gameStatsNumber(value, integer) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return false;
+  if (integer && !Number.isInteger(value)) return false;
+  return true;
+}
+
+function gameStatsHasEpicId(value) {
+  if (typeof value === "string") return EPIC_ACCOUNT_ID.test(value);
+  if (Array.isArray(value)) return value.some(gameStatsHasEpicId);
+  if (value && typeof value === "object") {
+    return Object.keys(value).some((key) => {
+      const folded = key.replace(/[_-]/g, "").toLowerCase();
+      if (folded === "accountid" || folded === "epicid" || folded === "epicaccountid") return true;
+      if (/^[0-9a-fA-F]{32}$/.test(key)) return true;
+      return gameStatsHasEpicId(value[key]);
+    });
+  }
+  return false;
+}
+
+function validOverallMetrics(block) {
+  if (!block || typeof block !== "object" || Array.isArray(block)) return false;
+  return gameStatsNumber(block.matches, true)
+    && gameStatsNumber(block.wins, true)
+    && gameStatsNumber(block.win_rate, false)
+    && gameStatsNumber(block.kills, true)
+    && gameStatsNumber(block.kd, false)
+    && gameStatsNumber(block.minutes_played, true)
+    && block.wins <= block.matches
+    && block.win_rate <= 100;
+}
+
+function validFortniteMetrics(metrics) {
+  if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return false;
+  const battle = metrics.battle_pass;
+  if (!battle || typeof battle !== "object" || Array.isArray(battle)) return false;
+  if (!gameStatsNumber(battle.level, true) || !gameStatsNumber(battle.progress_percent, true)) return false;
+  if (!gameStatsNumber(battle.next_level, true) || battle.next_level !== battle.level + 1) return false;
+  if (battle.progress_percent > 100) return false;
+  if (!validOverallMetrics(metrics.season_overall) || !validOverallMetrics(metrics.lifetime_overall)) return false;
+  if (!Array.isArray(metrics.season_modes) || metrics.season_modes.length !== 4) return false;
+  for (let index = 0; index < 4; index++) {
+    const row = metrics.season_modes[index];
+    const mode = GAME_MODE_ORDER[index];
+    if (!row || typeof row !== "object" || Array.isArray(row)) return false;
+    if (row.mode !== mode || row.label !== GAME_MODE_LABELS[mode]) return false;
+    if (!gameStatsNumber(row.matches, true) || !gameStatsNumber(row.wins, true) || !gameStatsNumber(row.kd, false)) {
+      return false;
+    }
+    if (row.wins > row.matches) return false;
+  }
+  return true;
+}
+
+function validGameStatsDocument(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  if (data.schema_version !== 1 || !gameStatsText(data.generated_at_ct)) return false;
+  if (!Array.isArray(data.games) || data.games.length !== 4) return false;
+  if (gameStatsHasEpicId(data)) return false;
+  for (let index = 0; index < 4; index++) {
+    const game = data.games[index];
+    const slug = GAME_STATS_ORDER[index];
+    if (!game || typeof game !== "object" || Array.isArray(game)) return false;
+    if (game.slug !== slug || game.title !== GAME_STATS_TITLES[slug]) return false;
+    if (!gameStatsText(game.platform) || !gameStatsText(game.as_of_ct) || !gameStatsText(game.source)) return false;
+    if (game.gap_note != null && !gameStatsText(game.gap_note)) return false;
+    if (slug === "fortnite") {
+      if (game.refresh_mode !== "api" || (game.status !== "active" && game.status !== "stale")) return false;
+      if (!validFortniteMetrics(game.verified_metrics)) return false;
+    } else if (slug === "wow-forever") {
+      const metrics = game.verified_metrics;
+      if (game.refresh_mode !== "manual" || game.status !== "manual_snapshot") return false;
+      if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return false;
+      if (!gameStatsText(metrics.character) || !gameStatsText(metrics.profession) || !gameStatsNumber(metrics.level, true)) {
+        return false;
+      }
+    } else if (slug === "enshrouded") {
+      if (game.refresh_mode !== "none" || game.status !== "unavailable") return false;
+      if (game.verified_metrics != null) return false;
+      if (!gameStatsText(game.status_display) || !gameStatsText(game.gap_note)) return false;
+    } else {
+      const metrics = game.verified_metrics;
+      if (game.refresh_mode !== "manual" || game.status !== "manual_snapshot") return false;
+      if (!metrics || typeof metrics !== "object" || Array.isArray(metrics)) return false;
+      if (!gameStatsText(metrics.achievements) || !gameStatsText(metrics.time_played)) return false;
+    }
+  }
+  return true;
+}
+
+function formatGameCount(value) {
+  return Math.round(value).toLocaleString("en-US");
+}
+
+function formatGameKd(value) {
+  return value.toFixed(2);
+}
+
+function formatGamePlayed(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return hours.toLocaleString("en-US") + "h " + mins + "m played";
+}
+
+function formatMatchWord(matches) {
+  return matches === 1 ? "1 match" : formatGameCount(matches) + " matches";
+}
+
+function gameAsOfLine(game) {
+  if (game.slug === "fortnite") return "Snapshot as of " + game.as_of_ct + " (" + game.source + ").";
+  if (game.slug === "wow-forever") return game.source + " (" + game.as_of_ct + ").";
+  if (game.slug === "enshrouded") return game.source + " · " + game.as_of_ct + ".";
+  const parts = game.source.split(" · ");
+  if (parts.length === 2) return parts[0] + " · " + game.as_of_ct + " (" + parts[1] + ").";
+  return game.source + " · " + game.as_of_ct + ".";
+}
+
+function appendGameField(list, label, value) {
+  const term = document.createElement("dt");
+  term.textContent = label;
+  const detail = document.createElement("dd");
+  if (typeof value === "string") {
+    detail.textContent = value;
+  } else {
+    detail.append(value);
+  }
+  list.append(term, detail);
+}
+
+function fortniteOverallLine(block) {
+  return formatGameCount(block.matches) + " matches · "
+    + formatGameCount(block.wins) + " wins (" + block.win_rate.toFixed(1) + "% win rate) · "
+    + formatGameCount(block.kills) + " kills · "
+    + formatGameKd(block.kd) + " K/D · "
+    + formatGamePlayed(block.minutes_played);
+}
+
+function fortniteModeList(modes) {
+  const list = document.createElement("ul");
+  list.className = "arena-game-modes";
+  modes.forEach((row) => {
+    const item = document.createElement("li");
+    item.textContent = row.label + " " + formatMatchWord(row.matches)
+      + " / " + formatGameCount(row.wins) + " wins / " + formatGameKd(row.kd) + " K/D";
+    list.append(item);
+  });
+  return list;
+}
+
+function fillGameCard(article, game) {
+  const headingId = GAME_STATS_HEADINGS[game.slug];
+  article.className = "card hairline arena-game";
+  article.setAttribute("aria-labelledby", headingId);
+  const asOf = document.createElement("p");
+  asOf.className = "arena-game-asof";
+  asOf.textContent = gameAsOfLine(game);
+  const heading = document.createElement("h3");
+  heading.id = headingId;
+  heading.textContent = game.title;
+  const fields = document.createElement("dl");
+  fields.className = "arena-game-fields";
+  if (game.slug === "fortnite") {
+    const metrics = game.verified_metrics;
+    const battle = metrics.battle_pass;
+    appendGameField(
+      fields,
+      "Battle Pass",
+      "Level " + battle.level + " (" + battle.progress_percent + "% to " + battle.next_level + ")"
+    );
+    appendGameField(fields, "Current Season (Overall)", fortniteOverallLine(metrics.season_overall));
+    appendGameField(fields, "Current Season by Mode", fortniteModeList(metrics.season_modes));
+    appendGameField(fields, "Lifetime (API Overall)", fortniteOverallLine(metrics.lifetime_overall));
+  } else if (game.slug === "wow-forever") {
+    appendGameField(fields, "Character", game.verified_metrics.character);
+    appendGameField(fields, "Level", String(game.verified_metrics.level));
+    appendGameField(fields, "Profession", game.verified_metrics.profession);
+  } else if (game.slug === "enshrouded") {
+    appendGameField(fields, "Status", game.status_display);
+  } else {
+    appendGameField(fields, "Achievements", game.verified_metrics.achievements);
+    appendGameField(fields, "Time Played", game.verified_metrics.time_played);
+  }
+  const nodes = [asOf, heading, fields];
+  if (typeof game.gap_note === "string" && game.gap_note) {
+    const gap = document.createElement("p");
+    gap.className = "arena-game-gap";
+    gap.textContent = game.gap_note;
+    nodes.push(gap);
+  }
+  article.replaceChildren(...nodes);
+}
+
+async function loadCurrentGames() {
+  const section = document.getElementById("current-games");
+  if (!section) return;
+  const cards = GAME_STATS_ORDER.map((slug) => document.getElementById(GAME_STATS_HEADINGS[slug]));
+  if (cards.some((heading) => !heading || !heading.closest("article.arena-game"))) return;
+  try {
+    const res = await fetch("../data/game-stats.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("no stats");
+    const data = await res.json();
+    if (!validGameStatsDocument(data)) throw new Error("invalid stats");
+    data.games.forEach((game) => {
+      const heading = document.getElementById(GAME_STATS_HEADINGS[game.slug]);
+      const article = heading && heading.closest("article.arena-game");
+      if (article) fillGameCard(article, game);
+    });
+  } catch {
+    // Static Current Games cards stay.
+  }
+}
+
 function setupHeader() {
   const header = document.querySelector(".header");
   const toggle = document.querySelector(".menu-btn");
@@ -990,5 +1223,6 @@ loadVideos();
 loadFeaturedRumble();
 loadFeaturedRow();
 loadArenaCatalog();
+loadCurrentGames();
 loadTwitch();
 setupTikTok();

@@ -1,0 +1,36 @@
+# Validates data/game-stats.json and re-runs the Current Games unit tests.
+# There is no production build for this static site. This job does not deploy.
+
+name: Game stats checks
+
+on:
+  pull_request:
+    paths:
+      - "data/game-stats.json"
+      - "scripts/game_stats/**"
+      - ".github/workflows/update-game-stats.yml"
+      - ".github/workflows/game-stats-checks.yml"
+  push:
+    paths:
+      - "data/game-stats.json"
+      - "scripts/game_stats/**"
+      - ".github/workflows/update-game-stats.yml"
+      - ".github/workflows/game-stats-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: test
+        run: bash scripts/game_stats/run_checks.sh
