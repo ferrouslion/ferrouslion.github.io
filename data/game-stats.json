@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_ct": "Dec 29, 2026, 6:11 AM CT",
+  "generated_at_ct": "Dec 30, 2026, 8:54 AM CT",
   "games": [
     {
       "slug": "fortnite",
@@ -8,7 +8,7 @@
       "platform": "Epic Games",
       "status": "active",
       "refresh_mode": "api",
-      "as_of_ct": "Dec 29, 2026, 6:11 AM CT",
+      "as_of_ct": "Dec 30, 2026, 8:54 AM CT",
       "source": "Epic FerrousLion via fortnite-api.com; not a live feed",
       "verified_metrics": {
         "battle_pass": {
@@ -17,27 +17,27 @@
           "next_level": 59
         },
         "season_overall": {
-          "matches": 74,
+          "matches": 84,
           "wins": 14,
-          "win_rate": 18.9,
-          "kills": 316,
-          "kd": 5.27,
-          "minutes_played": 767
+          "win_rate": 16.7,
+          "kills": 334,
+          "kd": 4.77,
+          "minutes_played": 825
         },
         "season_modes": [
           {
             "mode": "solo",
             "label": "Solo",
-            "matches": 38,
+            "matches": 42,
             "wins": 3,
-            "kd": 3.83
+            "kd": 3.62
           },
           {
             "mode": "duo",
             "label": "Duo",
-            "matches": 13,
+            "matches": 15,
             "wins": 0,
-            "kd": 3.69
+            "kd": 3.4
           },
           {
             "mode": "squad",
@@ -49,18 +49,18 @@
           {
             "mode": "ltm",
             "label": "LTM",
-            "matches": 22,
+            "matches": 26,
             "wins": 11,
-            "kd": 12.09
+            "kd": 9.4
           }
         ],
         "lifetime_overall": {
-          "matches": 8817,
+          "matches": 8827,
           "wins": 922,
-          "win_rate": 10.5,
-          "kills": 32815,
-          "kd": 4.16,
-          "minutes_played": 79731
+          "win_rate": 10.4,
+          "kills": 32833,
+          "kd": 4.15,
+          "minutes_played": 79789
         }
       },
       "gap_note": null
@@ -71,7 +71,7 @@
       "platform": "PC",
       "status": "active",
       "refresh_mode": "api",
-      "as_of_ct": "Dec 29, 2026, 12:13 AM CT",
+      "as_of_ct": "Dec 30, 2026, 12:05 AM CT",
       "source": "WoW: Forever Armory · Egil Strongbow; not a live feed",
       "profile_url": "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow",
       "verified_metrics": {
@@ -79,41 +79,41 @@
           "name": "Egil Strongbow",
           "region": "US",
           "ruleset": "Normal",
-          "level": 32,
+          "level": 33,
           "faction": "Horde",
           "race": "Windshaper Skyborne",
           "class": "Hunter"
         },
         "active_spec": {
           "name": "Beast Mastery",
-          "points_spent": 23
+          "points_spent": 24
         },
         "active_pet": {
-          "name": "Aslan",
-          "level": 32,
-          "family": "Cat"
+          "name": "Raptor",
+          "level": 18,
+          "family": "Raptor"
         },
         "primary_professions": [
           {
             "name": "Leatherworking",
-            "skill": 141,
+            "skill": 152,
             "max_skill": 225
           },
           {
             "name": "Skinning",
-            "skill": 224,
+            "skill": 237,
             "max_skill": 300
           }
         ],
         "secondary_professions": [
           {
             "name": "First Aid",
-            "skill": 81,
+            "skill": 122,
             "max_skill": 150
           },
           {
             "name": "Cooking",
-            "skill": 72,
+            "skill": 79,
             "max_skill": 150
           },
           {
@@ -123,10 +123,10 @@
           }
         ],
         "combat": {
-          "health": 1528,
-          "mana": 1395,
-          "agility": 127,
-          "attack_power": 220,
+          "health": 1570,
+          "mana": 1605,
+          "agility": 128,
+          "attack_power": 228,
           "crit_percent": 5
         }
       },
