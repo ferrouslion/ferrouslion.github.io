@@ -25,7 +25,7 @@ The permanent weekly schedule is the grid on `/arena/` (`arena/index.html`, `#sc
 2. Edit only the affected `<li class="card hairline schedule-slot">` entries on `/arena/`.
 3. Open a pull request and wait for approval by number and exact head SHA.
 
-While Mon, Dec 21 through Fri, Dec 25, 2026, America/Chicago, is active, the homepage status line in the static HTML is `No streams this week — Christmas break. Streams resume Monday, Dec 28.` After that window, the catalog refresh rewrites the static line to the real next stream. During the Mon, Dec 28 through Fri, Jan 1, 2027 override, that line uses 1:30 PM CT, including Wednesday. After Jan 1, it returns to the standing cadence, such as `Next stream: Monday, Jan 4 · 5:30 PM CT`. `setupHomepageSchedule()` in `site.js` writes the same line when JavaScript runs. There is no live-status source, so the homepage does not show a live label.
+The homepage status line in the static HTML is the durable fallback `See the weekly schedule`. That line does not name a calendar day, so it stays correct after the America/Chicago date rolls over. `setupHomepageSchedule()` in `site.js` replaces it with the live status when JavaScript runs: during Mon, Dec 21 through Fri, Dec 25, 2026, `No streams this week — Christmas break. Streams resume Monday, Dec 28.`; otherwise `Next stream:` plus the next America/Chicago slot. During the Mon, Dec 28 through Fri, Jan 1, 2027 override, that live line uses 1:30 PM CT, including Wednesday. After Jan 1, it returns to the standing cadence, such as `Next stream: Monday, Jan 4 · 5:30 PM CT`. There is no live-status source, so the homepage does not show a live label.
 
 The same weekly pass compares the three newest Rumble VODs with the homepage list. The homepage displays only the newest of those three. See [rumble-vods.md](rumble-vods.md).
 
@@ -101,7 +101,7 @@ All workflows are in `.github/workflows/`.
 | `music-catalog-checks.yml` | Music catalog checks | Runs `scripts/music_catalog/run_checks.sh` when `music/catalog.json` or the music scripts change. |
 | `update-videos.yml` | Update video feeds | Legacy scheduled feed refresh (every 6 hours) for root `videos.json` and `twitch.json`, which it can push to `main`. Leave it untouched. |
 
-Rumble in The Arena is hand-maintained in `data/arena-vods.json`. After a manual Rumble edit, or after editing `#featured-rumble-data`, run `python3 -m scripts.arena_catalog.render_static --root .` so the static cards on `/arena/` and the homepage stay in sync. The Arena catalog checks fail if those cards or the homepage schedule status drift. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
+Rumble in The Arena is hand-maintained in `data/arena-vods.json`. After a manual Rumble edit, or after editing `#featured-rumble-data`, run `python3 -m scripts.arena_catalog.render_static --root .` so the static cards on `/arena/` and the homepage stay in sync. The Arena catalog checks fail if those cards drift, or if the homepage schedule status is not the durable fallback `See the weekly schedule`. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
 
 ## Checks before opening a pull request
 

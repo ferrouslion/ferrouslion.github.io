@@ -207,6 +207,9 @@ class ValidateTests(unittest.TestCase):
 
         self.assertEqual(check_homepage_static(ROOT), [])
         home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="home-schedule-status">See the weekly schedule</p>', home)
+        self.assertIn("setupHomepageSchedule()", js)
+        self.assertIn('status.textContent = "Next stream: " + next', js)
         self.assertIn("Treasure Hunt Wednesday: Map Fragment #3 at Friendship Villa | Fortnite", home)
         self.assertIn("Latest Rumble VOD", home)
         self.assertIn("Latest YouTube Short", home)
@@ -835,6 +838,107 @@ class StaticCardTests(unittest.TestCase):
         )
         self.assertNotIn("[Day, Date]", after)
         self.assertNotIn("[Time]", after)
+
+    def _homepage_scratch(self) -> Path:
+        scratch = Path(tempfile.mkdtemp(prefix="arena-home-"))
+        self.addCleanup(lambda: shutil.rmtree(scratch, ignore_errors=True))
+        shutil.copytree(ROOT / "data", scratch / "data")
+        shutil.copy2(ROOT / "index.html", scratch / "index.html")
+        return scratch
+
+    def test_homepage_check_stays_green_across_chicago_dates(self) -> None:
+        from zoneinfo import ZoneInfo
+
+        from scripts.arena_catalog.render_static import (
+            check_homepage_static,
+            homepage_static_schedule_status,
+            render_homepage_html,
+        )
+
+        chicago = ZoneInfo("America/Chicago")
+        scratch = self._homepage_scratch()
+        self.assertEqual(homepage_static_schedule_status(), "See the weekly schedule")
+        dates = (
+            datetime(2026, 12, 22, 12, 0, tzinfo=chicago),  # Christmas break
+            datetime(2026, 12, 26, 12, 0, tzinfo=chicago),  # after break, before override
+            datetime(2026, 12, 28, 20, 0, tzinfo=chicago),  # first override day
+            datetime(2026, 12, 30, 12, 0, tzinfo=chicago),  # during override, Wednesday
+            datetime(2027, 1, 1, 18, 0, tzinfo=chicago),  # last override day
+            datetime(2027, 1, 2, 12, 0, tzinfo=chicago),  # after override week
+            datetime(2027, 1, 4, 12, 0, tzinfo=chicago),  # standing Monday cadence
+        )
+        html = (scratch / "index.html").read_text(encoding="utf-8")
+        for moment in dates:
+            with self.subTest(day=moment.date().isoformat()):
+                rendered = render_homepage_html(scratch, html, now=moment, apply_notices=False)
+                self.assertIn(
+                    'id="home-schedule-status">See the weekly schedule</p>',
+                    rendered,
+                )
+                self.assertNotIn("Next stream:", rendered.split('id="home-schedule-status"', 1)[1].split("</p>", 1)[0])
+                (scratch / "index.html").write_text(rendered, encoding="utf-8")
+                self.assertEqual(check_homepage_static(scratch, now=moment), [])
+                html = rendered
+
+        live = (ROOT / "index.html").read_text(encoding="utf-8")
+        for moment in dates:
+            with self.subTest(repo_day=moment.date().isoformat()):
+                self.assertEqual(check_homepage_static(ROOT, now=moment), [])
+        self.assertIn('id="home-schedule-status">See the weekly schedule</p>', live)
+
+    def test_homepage_check_rejects_stale_or_inconsistent_status(self) -> None:
+        from zoneinfo import ZoneInfo
+
+        from scripts.arena_catalog.render_static import check_homepage_static, write_homepage_html
+
+        chicago = ZoneInfo("America/Chicago")
+        scratch = self._homepage_scratch()
+        write_homepage_html(scratch, now=datetime(2026, 12, 30, 12, 0, tzinfo=chicago))
+        self.assertEqual(check_homepage_static(scratch), [])
+        path = scratch / "index.html"
+        current = path.read_text(encoding="utf-8")
+        stale = current.replace(
+            'id="home-schedule-status">See the weekly schedule</p>',
+            'id="home-schedule-status">Next stream: Monday, Dec 28 · 1:30 PM CT</p>',
+            1,
+        )
+        path.write_text(stale, encoding="utf-8")
+        stale_problems = check_homepage_static(
+            scratch, now=datetime(2026, 12, 30, 12, 0, tzinfo=chicago)
+        )
+        self.assertTrue(stale_problems)
+        self.assertTrue(any("out of date" in problem for problem in stale_problems))
+
+        today_line = current.replace(
+            'id="home-schedule-status">See the weekly schedule</p>',
+            'id="home-schedule-status">Next stream: Wednesday, Dec 30 · 1:30 PM CT</p>',
+            1,
+        )
+        path.write_text(today_line, encoding="utf-8")
+        today_problems = check_homepage_static(
+            scratch, now=datetime(2026, 12, 30, 12, 0, tzinfo=chicago)
+        )
+        self.assertTrue(today_problems)
+
+        wrong = current.replace(
+            'id="home-schedule-status">See the weekly schedule</p>',
+            'id="home-schedule-status">Next stream: Friday, Dec 25 · 9:00 AM CT</p>',
+            1,
+        )
+        path.write_text(wrong, encoding="utf-8")
+        wrong_problems = check_homepage_static(
+            scratch, now=datetime(2027, 1, 2, 12, 0, tzinfo=chicago)
+        )
+        self.assertTrue(wrong_problems)
+
+        path.write_text(current, encoding="utf-8")
+        write_homepage_html(scratch, now=datetime(2027, 1, 4, 12, 0, tzinfo=chicago))
+        restored = path.read_text(encoding="utf-8")
+        self.assertIn('id="home-schedule-status">See the weekly schedule</p>', restored)
+        self.assertEqual(
+            check_homepage_static(scratch, now=datetime(2027, 1, 4, 12, 0, tzinfo=chicago)),
+            [],
+        )
 
 
 class RedactTests(unittest.TestCase):

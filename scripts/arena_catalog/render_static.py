@@ -25,6 +25,8 @@ ARENA_HTML = "arena/index.html"
 HOME_HTML = "index.html"
 HOME_RUMBLE_LIST = "featured-rumble"
 HOME_YOUTUBE_LIST = "youtube-videos"
+# Date-independent static line. site.js hydrates the live next stream.
+HOME_SCHEDULE_STATUS_HTML = "See the weekly schedule"
 CHRISTMAS_BREAK_START = "2026-12-21"
 CHRISTMAS_BREAK_END = "2026-12-25"
 CHRISTMAS_BREAK_HTML = "No streams this week &mdash; Christmas break. Streams resume Monday, Dec 28."
@@ -527,6 +529,7 @@ def next_homepage_stream(now: datetime | None = None) -> str:
 
 
 def homepage_schedule_status(now: datetime | None = None) -> str:
+    """Live next-stream line for a Chicago instant. The static HTML uses a fallback."""
     moment = now.astimezone(CHICAGO) if now is not None else datetime.now(CHICAGO)
     today = moment.date().isoformat()
     if CHRISTMAS_BREAK_START <= today <= CHRISTMAS_BREAK_END:
@@ -535,6 +538,11 @@ def homepage_schedule_status(now: datetime | None = None) -> str:
     if not nxt:
         raise RenderError("homepage schedule could not compute the next stream")
     return "Next stream: " + nxt
+
+
+def homepage_static_schedule_status() -> str:
+    """Non-date-perishable homepage status written into ``index.html``."""
+    return HOME_SCHEDULE_STATUS_HTML
 
 
 def _replace_home_ul(html_text: str, list_id: str, inner: str) -> str:
@@ -677,6 +685,7 @@ def render_homepage_html(
     html_text: str | None = None,
     *,
     now: datetime | None = None,
+    apply_notices: bool = True,
 ) -> str:
     path = root / HOME_HTML
     text = html_text if html_text is not None else path.read_text(encoding="utf-8")
@@ -684,8 +693,9 @@ def render_homepage_html(
     short = load_home_youtube_short(root)
     youtube_inner = "\n" + (render_home_youtube_card(short) if short else render_home_youtube_empty()) + "\n            "
     text = _replace_home_ul(text, HOME_YOUTUBE_LIST, youtube_inner)
-    moment = now.astimezone(CHICAGO) if now is not None else datetime.now(CHICAGO)
-    text = apply_homepage_notices(text, moment.date().isoformat())
+    if apply_notices:
+        moment = now.astimezone(CHICAGO) if now is not None else datetime.now(CHICAGO)
+        text = apply_homepage_notices(text, moment.date().isoformat())
     pattern = re.compile(
         r'(<p class="schedule-status" id="home-schedule-status">)(.*?)(</p>)',
         re.DOTALL,
@@ -693,7 +703,7 @@ def render_homepage_html(
     found = pattern.search(text)
     if found is None:
         raise RenderError("index.html is missing #home-schedule-status")
-    status = homepage_schedule_status(moment)
+    status = homepage_static_schedule_status()
     return text[: found.start()] + found.group(1) + status + found.group(3) + text[found.end() :]
 
 
@@ -704,7 +714,9 @@ def check_homepage_static(root: Path, *, now: datetime | None = None) -> list[st
     except OSError as exc:
         return [f"{HOME_HTML}: could not read ({exc.__class__.__name__})"]
     try:
-        expected = render_homepage_html(root, current, now=now)
+        # Cards and the durable fallback must match. Notice visibility is left
+        # as authored so a Chicago date rollover does not fail the check.
+        expected = render_homepage_html(root, current, now=now, apply_notices=False)
     except RenderError as exc:
         return [str(exc)]
     if current != expected:
