@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_ct": "Dec 30, 2026, 8:54 AM CT",
+  "generated_at_ct": "Dec 30, 2026, 1:29 PM CT",
   "games": [
     {
       "slug": "fortnite",
@@ -71,7 +71,7 @@
       "platform": "PC",
       "status": "active",
       "refresh_mode": "api",
-      "as_of_ct": "Dec 30, 2026, 12:05 AM CT",
+      "as_of_ct": "Dec 30, 2026, 8:56 AM CT",
       "source": "WoW: Forever Armory · Egil Strongbow; not a live feed",
       "profile_url": "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow",
       "verified_metrics": {
@@ -90,13 +90,13 @@
         },
         "active_pet": {
           "name": "Raptor",
-          "level": 18,
+          "level": 19,
           "family": "Raptor"
         },
         "primary_professions": [
           {
             "name": "Leatherworking",
-            "skill": 152,
+            "skill": 153,
             "max_skill": 225
           },
           {
@@ -123,10 +123,10 @@
           }
         ],
         "combat": {
-          "health": 1570,
+          "health": 1660,
           "mana": 1605,
-          "agility": 128,
-          "attack_power": 228,
+          "agility": 131,
+          "attack_power": 231,
           "crit_percent": 5
         }
       },
