@@ -1442,7 +1442,7 @@ section[id] {
 .gd-chat { margin-top: 1.75rem; color: var(--muted); }
 .gd-chat a { color: var(--gold); }
 
-/* KOTG-60 header rework draft: crest + FERROUSLION (left), centered menu, Admin button (right).
+/* Header: crest + FERROUSLION (left), centered menu.
    Pickax and X move from the header to the homepage hero platform row. */
 .brand { gap: 0.6rem; }
 .brand-crest {
@@ -1450,40 +1450,6 @@ section[id] {
   width: 2.25rem;
   height: 2.25rem;
   flex: 0 0 auto;
-}
-
-.admin-btn {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.25rem;
-  padding: 0 0.9rem;
-  border: 1px solid var(--gold);
-  background: transparent;
-  color: var(--gold);
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition: background 150ms ease-out, color 150ms ease-out;
-}
-.admin-btn:hover { background: var(--gold); color: var(--black); }
-
-/* Mobile drawer: Admin sits under the menu items as a compact outlined button. */
-.nav-mobile a.admin-btn-mobile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  min-height: 2.75rem;
-  margin-top: 1rem;
-  padding: 0 1.1rem;
-  border: 1px solid var(--gold);
-  border-bottom: 1px solid var(--gold);
-  color: var(--gold);
-  font-size: 0.75rem;
 }
 
 @media (min-width: 1100px) {
@@ -1497,10 +1463,6 @@ section[id] {
     justify-content: center;
     margin-left: 0;
     flex-wrap: nowrap;
-  }
-  .header-bar > .admin-btn {
-    display: inline-flex;
-    justify-self: end;
   }
 }
 @media (min-width: 1100px) and (max-width: 1279px) {
@@ -1537,8 +1499,7 @@ section[id] {
 .platform-btn:hover { border-color: var(--gold); color: var(--gold); }
 .platform-btn img { display: block; width: auto; height: 1.05rem; }
 .platform-x img { width: 1.05rem; height: 1.05rem; }
-.platform-btn:focus-visible,
-.admin-btn:focus-visible {
+.platform-btn:focus-visible {
   outline: none;
   box-shadow: var(--focus);
 }
@@ -1548,5 +1509,5 @@ section[id] {
   .platform-btn { min-width: 5.75rem; flex: 0 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-btn, .platform-btn { transition: none; }
+  .platform-btn { transition: none; }
 }
