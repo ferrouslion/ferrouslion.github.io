@@ -1511,3 +1511,70 @@ section[id] {
 @media (prefers-reduced-motion: reduce) {
   .platform-btn { transition: none; }
 }
+
+/* SheepDog Gaming network promo */
+.sheepdog-promo { padding-top: var(--space-6); padding-bottom: var(--space-6); }
+.sheepdog-promo-card {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+}
+.sheepdog-promo-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1199 / 675;
+  object-fit: cover;
+  background: var(--raised);
+}
+.sheepdog-promo-copy { padding: 1.35rem 1.25rem 1.4rem; }
+.sheepdog-promo-copy h2 {
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  margin-bottom: 0.45rem;
+}
+.sheepdog-promo-tagline {
+  margin: 0 0 0.85rem;
+  color: var(--gold);
+  font-weight: 600;
+}
+.sheepdog-promo-copy .live-links { margin-top: 0.15rem; }
+.sheepdog-promo-fine {
+  margin: 0.95rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.sheepdog-strip {
+  margin: 1.15rem 0 0;
+  padding: 0.85rem 1.05rem;
+  border: 1px solid var(--gold);
+  background: rgb(212 160 90 / 0.08);
+  color: var(--silver);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.sheepdog-strip a {
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.sheepdog-strip a:hover { color: var(--white); }
+@media (min-width: 900px) {
+  .sheepdog-promo-card {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .sheepdog-promo-image {
+    height: 100%;
+    min-height: 16rem;
+  }
+  .sheepdog-promo-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1.6rem 1.7rem;
+  }
+}
+@media (min-width: 1024px) {
+  .sheepdog-promo { padding-top: var(--space-7); padding-bottom: var(--space-7); }
+}
