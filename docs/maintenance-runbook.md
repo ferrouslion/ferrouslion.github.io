@@ -12,7 +12,7 @@ Practical steps for routine changes to the public site in this repository. The s
 
 ## Weekly schedule update
 
-The permanent weekly schedule is the grid on `/arena/` (`arena/index.html`, `#schedule`). The homepage keeps a compact strip in `#live`: one status line, the cadence `Mon/Tue/Thu 5:30–7:30 PM CT · Fri 12:00–2:00 PM CT`, and **Full schedule in The Arena**.
+The permanent weekly schedule is the grid on `/arena/` (`arena/index.html`, `#schedule`). The homepage keeps a compact strip in `#live`: one status line, the cadence `Mon/Tue/Thu 5:30–7:30 PM CT · Fri 12:00–2:00 PM CT`, and **Full schedule in The Roar**.
 
 | Day | Time |
 | --- | --- |
@@ -54,15 +54,16 @@ Notices are date-gated articles in `index.html`, placed in the homepage schedule
 
 The header has two zones on every page: the FerrousLion crest and `FERROUSLION` on the left (links to the homepage), and the centered menu. On phones and tablets (below 1100px) the top bar shows the crest and name on the left and the menu button on the right.
 
-The centered header menu has eight items on every page:
+The centered header menu has nine items on every page:
 
 | Menu item | Target |
 | --- | --- |
 | Home | `/` (`index.html#top`) |
 | About | `index.html#about` |
-| The Arena | `/arena/` (`arena/index.html`) |
-| The Forge | `/forge/` (`forge/index.html`) |
-| Game Day | `/gameday/` (`gameday/index.html`) |
+| The Roar | `/arena/` (`arena/index.html`) |
+| The Music | `/forge/#music` (`forge/index.html#music`) |
+| The Anvil | `/forge/` (`forge/index.html`) |
+| The Stands | `/gameday/` (`gameday/index.html`) |
 | The Den | `/den/` (`den/index.html`) |
 | Store | `/store/` (`store/index.html`) |
 | Connect | `index.html#connect` (the footer) |
@@ -72,10 +73,10 @@ Pickax and X are no longer in the header. They moved to the homepage hero, where
 Key files:
 
 - `index.html`: homepage, including the hero, About, Explore, the compact schedule strip, Latest content (`#videos`), a music teaser that links to `/forge/#music`, and The Den. Old `/#music` visits redirect to `/forge/#music`. `#featured` remains an alias on the Latest content block.
-- `arena/index.html`: The Arena video catalog (Rumble, Twitch, YouTube).
+- `arena/index.html`: The Roar video catalog (Rumble, Twitch, YouTube).
 - `den/index.html`: The Den community gateway page, with the Discord invite.
-- `forge/index.html`: The Forge, including the built-in music player at `#music`.
-- `gameday/index.html`, `store/index.html`: section pages.
+- `forge/index.html`: The Anvil, including the built-in music player at `#music`.
+- `gameday/index.html`: The Stands. `store/index.html`: section pages.
 - `404.html`: redirects unknown paths to the homepage.
 - `site.js`: header and mobile menu, schedule notices, the homepage schedule strip, the homepage Rumble VOD and YouTube Short, and the Arena catalog.
 - `styles.css`: all styling.
@@ -86,7 +87,7 @@ Link rules:
 
 - The hero **Watch Live** button links to `https://rumble.com/user/ferrouslion/live`.
 - Every other Rumble link goes to the channel page, `https://rumble.com/user/ferrouslion`.
-- The hero **Discover the Music** button and the Forge **Listen Now** button go to `/forge/#music`.
+- The hero **Discover the Music** button and The Anvil **Listen Now** button go to `/forge/#music`.
 
 ## Video and feed workflows
 
@@ -101,7 +102,7 @@ All workflows are in `.github/workflows/`.
 | `music-catalog-checks.yml` | Music catalog checks | Runs `scripts/music_catalog/run_checks.sh` when `music/catalog.json` or the music scripts change. |
 | `update-videos.yml` | Update video feeds | Legacy scheduled feed refresh (every 6 hours) for root `videos.json` and `twitch.json`, which it can push to `main`. Leave it untouched. |
 
-Rumble in The Arena is hand-maintained in `data/arena-vods.json`. After a manual Rumble edit, or after editing `#featured-rumble-data`, run `python3 -m scripts.arena_catalog.render_static --root .` so the static cards on `/arena/` and the homepage stay in sync. The Arena catalog checks fail if those cards drift, or if the homepage schedule status is not the durable fallback `See the weekly schedule`. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
+Rumble in The Roar is hand-maintained in `data/arena-vods.json`. After a manual Rumble edit, or after editing `#featured-rumble-data`, run `python3 -m scripts.arena_catalog.render_static --root .` so the static cards on `/arena/` and the homepage stay in sync. The Arena catalog checks fail if those cards drift, or if the homepage schedule status is not the durable fallback `See the weekly schedule`. Details: [arena-catalog.md](arena-catalog.md) and [rumble-vods.md](rumble-vods.md).
 
 ## Checks before opening a pull request
 
