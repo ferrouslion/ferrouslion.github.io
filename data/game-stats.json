@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_ct": "Dec 30, 2026, 1:29 PM CT",
+  "generated_at_ct": "Dec 31, 2026, 1:48 PM CT",
   "games": [
     {
       "slug": "fortnite",
@@ -71,7 +71,7 @@
       "platform": "PC",
       "status": "active",
       "refresh_mode": "api",
-      "as_of_ct": "Dec 30, 2026, 8:56 AM CT",
+      "as_of_ct": "Dec 31, 2026, 12:35 PM CT",
       "source": "WoW: Forever Armory · Egil Strongbow; not a live feed",
       "profile_url": "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow",
       "verified_metrics": {
@@ -79,54 +79,54 @@
           "name": "Egil Strongbow",
           "region": "US",
           "ruleset": "Normal",
-          "level": 33,
+          "level": 34,
           "faction": "Horde",
           "race": "Windshaper Skyborne",
           "class": "Hunter"
         },
         "active_spec": {
           "name": "Beast Mastery",
-          "points_spent": 24
+          "points_spent": 25
         },
         "active_pet": {
-          "name": "Raptor",
-          "level": 19,
+          "name": "Jeremy",
+          "level": 33,
           "family": "Raptor"
         },
         "primary_professions": [
           {
             "name": "Leatherworking",
-            "skill": 153,
+            "skill": 164,
             "max_skill": 225
           },
           {
             "name": "Skinning",
-            "skill": 237,
+            "skill": 244,
             "max_skill": 300
           }
         ],
         "secondary_professions": [
           {
             "name": "First Aid",
-            "skill": 122,
+            "skill": 124,
             "max_skill": 150
           },
           {
             "name": "Cooking",
-            "skill": 79,
+            "skill": 131,
             "max_skill": 150
           },
           {
             "name": "Fishing",
-            "skill": 1,
-            "max_skill": 75
+            "skill": 140,
+            "max_skill": 150
           }
         ],
         "combat": {
-          "health": 1660,
+          "health": 1613,
           "mana": 1605,
-          "agility": 131,
-          "attack_power": 231,
+          "agility": 144,
+          "attack_power": 247,
           "crit_percent": 5
         }
       },
