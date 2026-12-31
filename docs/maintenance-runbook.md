@@ -52,7 +52,7 @@ Notices are date-gated articles in `index.html`, placed in the homepage schedule
 
 ## Page structure and navigation
 
-The header has three zones on every page: the FerrousLion crest and `FERROUSLION` on the left (links to the homepage), the centered menu, and an **Admin** button on the right that opens `https://library.ferrouslion.com` in a new tab. On phones and tablets (below 1100px) the top bar shows the crest and name on the left and the menu button on the right, and the Admin link sits at the bottom of the mobile menu.
+The header has two zones on every page: the FerrousLion crest and `FERROUSLION` on the left (links to the homepage), and the centered menu. On phones and tablets (below 1100px) the top bar shows the crest and name on the left and the menu button on the right.
 
 The centered header menu has eight items on every page:
 
