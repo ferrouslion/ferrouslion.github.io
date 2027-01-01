@@ -1,7 +1,7 @@
 # Validates the Arena catalog files and re-runs their unit tests.
 # There is no production build for this static site. This job does not deploy.
 
-name: Arena catalog checks
+name: Roar catalog checks
 
 on:
   pull_request:

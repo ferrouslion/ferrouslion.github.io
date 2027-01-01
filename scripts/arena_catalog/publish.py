@@ -194,7 +194,7 @@ def _push(root: Path, env: dict[str, str], branch: str) -> None:
 def _edit_pr(number: int, result_dir: Path, repo: str, root: Path, env: dict[str, str]) -> None:
     title = (result_dir / "pr-title.txt").read_text(encoding="utf-8").strip()
     body = result_dir / "pr-body.md"
-    if title != "Refresh Arena video catalog" or not body.is_file():
+    if title != "Refresh Roar video catalog" or not body.is_file():
         raise PublishError("Pull request text is missing")
     _gh(
         ["pr", "edit", str(number), "--repo", repo, "--title", title, "--body-file", str(body)],
@@ -206,7 +206,7 @@ def _edit_pr(number: int, result_dir: Path, repo: str, root: Path, env: dict[str
 def _create_pr(branch: str, result_dir: Path, repo: str, root: Path, env: dict[str, str]) -> str:
     title = (result_dir / "pr-title.txt").read_text(encoding="utf-8").strip()
     body = result_dir / "pr-body.md"
-    if title != "Refresh Arena video catalog" or not body.is_file():
+    if title != "Refresh Roar video catalog" or not body.is_file():
         raise PublishError("Pull request text is missing")
     _assert_branch_allowed(branch)
     if branch in _PROTECTED:

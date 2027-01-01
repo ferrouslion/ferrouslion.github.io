@@ -29,7 +29,7 @@ from scripts.arena_catalog.validate import load_json, validate_document
 
 TWITCH_REL = "data/arena/twitch.json"
 YOUTUBE_REL = "data/arena/youtube.json"
-TITLE = "Refresh Arena video catalog"
+TITLE = "Refresh Roar video catalog"
 
 
 def _write_json(path: Path, document: dict) -> None:

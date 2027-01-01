@@ -1,4 +1,4 @@
-# Arena video catalog
+# The Roar video catalog
 
 `/arena/` lists recordings in three sections, in this order: Rumble, Twitch, YouTube. Each section is newest first. TikTok and X are not sections. They can be added later. They are not built, and nothing here calls them.
 
