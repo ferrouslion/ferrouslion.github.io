@@ -1552,6 +1552,13 @@ section[id] {
   font-size: 0.95rem;
   line-height: 1.5;
 }
+.sheepdog-promo-copy p a {
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.sheepdog-promo-copy p a:hover { color: var(--white); }
 .sheepdog-strip a {
   color: var(--gold);
   font-weight: 600;
