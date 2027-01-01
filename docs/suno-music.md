@@ -1,6 +1,6 @@
-# Forge music player
+# The Music player
 
-The built-in player lives on The Forge at `/forge/#music`. `#forge-music` is an alias for the same section. It plays the album *Forged, Not Born*, then the singles *House on the Hill* and *Selene and Endymion*. Tracks stream from `media.ferrouslion.com` as MP3s and never autoplay. The page does not call Suno, load a Suno player, or run a feed job. The homepage keeps a short teaser that links to `/forge/#music`. Old `/#music` visits redirect to `/forge/#music`. `#selene-and-endymion` selects that single in the player without starting playback.
+The built-in player lives on The Anvil at `/forge/#music`. `#forge-music` is an alias for the same section. It plays the album *Forged, Not Born*, then the singles *House on the Hill* and *Selene and Endymion*. Tracks stream from `media.ferrouslion.com` as MP3s and never autoplay. The page does not call Suno, load a Suno player, or run a feed job. The homepage keeps a short teaser that links to `/forge/#music`. Old `/#music` visits redirect to `/forge/#music`. `#selene-and-endymion` selects that single in the player without starting playback.
 
 This note replaces the earlier description of a hand-edited "Albums and songs" Suno card list. That list and its renderer in `site.js` were removed when the on-page player replaced them (PR #20 and PR #21).
 

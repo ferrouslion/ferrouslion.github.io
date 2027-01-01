@@ -3,7 +3,7 @@
 # or fast-forwards the open refresh pull request. Does not merge and does not push to main.
 # Rumble stays in data/arena-vods.json. A missing secret skips that platform.
 
-name: Update Arena catalog
+name: Update The Roar catalog
 
 on:
   workflow_dispatch:
@@ -43,7 +43,7 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 -m scripts.arena_catalog.update --result-dir "${{ runner.temp }}/arena-catalog"
 
-      - name: Render static Arena cards
+      - name: Render static Roar cards
         run: python3 -m scripts.arena_catalog.render_static --root . --result-dir "${{ runner.temp }}/arena-catalog"
 
       - name: Open or update pull request

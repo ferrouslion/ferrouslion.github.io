@@ -121,7 +121,7 @@ The example `id` is an embed id. It intentionally does not match `v7hxibq` in th
 
 Records that fail those checks are dropped. Card text is set with `textContent` and attributes, not `innerHTML`.
 
-## The Arena catalog
+## The Roar catalog
 
 `/arena/` (`arena/index.html`) lists Rumble, then Twitch, then YouTube. The Rumble section reads `data/arena-vods.json` and shows every valid item, newest first. It does not replace the homepage list. The homepage block stays at most three videos and displays the newest one. Twitch and YouTube use `data/arena/twitch.json` and `data/arena/youtube.json`. See [arena-catalog.md](arena-catalog.md).
 

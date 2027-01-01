@@ -560,9 +560,9 @@ class PublishTests(unittest.TestCase):
         path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
         self.result.mkdir(exist_ok=True)
         (self.result / "changed.txt").write_text("data/arena/twitch.json\n", encoding="utf-8")
-        (self.result / "pr-title.txt").write_text("Refresh Arena video catalog\n", encoding="utf-8")
+        (self.result / "pr-title.txt").write_text("Refresh Roar video catalog\n", encoding="utf-8")
         (self.result / "pr-body.md").write_text("Body without secrets.\n", encoding="utf-8")
-        (self.result / "commit-message.txt").write_text("Refresh Arena video catalog\n", encoding="utf-8")
+        (self.result / "commit-message.txt").write_text("Refresh Roar video catalog\n", encoding="utf-8")
 
     def _refresh_heads(self) -> list[str]:
         listing = _git(self.remote, "for-each-ref", "--format=%(refname:short)", "refs/heads/arena-catalog/")

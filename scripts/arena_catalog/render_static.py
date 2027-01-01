@@ -786,7 +786,7 @@ def _ensure_pr_files(result_dir: Path) -> None:
     body = result_dir / "pr-body.md"
     message = result_dir / "commit-message.txt"
     if not title.is_file():
-        title.write_text("Refresh Arena video catalog\n", encoding="utf-8")
+        title.write_text("Refresh Roar video catalog\n", encoding="utf-8")
     if not body.is_file():
         body.write_text(
             "## Arena catalog refresh\n\n"
@@ -795,7 +795,7 @@ def _ensure_pr_files(result_dir: Path) -> None:
             encoding="utf-8",
         )
     if not message.is_file():
-        message.write_text("Refresh Arena video catalog\n", encoding="utf-8")
+        message.write_text("Refresh Roar video catalog\n", encoding="utf-8")
 
 
 def sync_result_dir(root: Path, result_dir: Path, *, html_changed: bool, home_changed: bool = False) -> None:
