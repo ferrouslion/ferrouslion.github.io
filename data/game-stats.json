@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_ct": "Dec 31, 2026, 1:48 PM CT",
+  "generated_at_ct": "Jan 1, 2027, 1:48 PM CT",
   "games": [
     {
       "slug": "fortnite",
@@ -8,7 +8,7 @@
       "platform": "Epic Games",
       "status": "active",
       "refresh_mode": "api",
-      "as_of_ct": "Dec 30, 2026, 8:54 AM CT",
+      "as_of_ct": "Jan 1, 2027, 1:48 PM CT",
       "source": "Epic FerrousLion via fortnite-api.com; not a live feed",
       "verified_metrics": {
         "battle_pass": {
@@ -17,20 +17,20 @@
           "next_level": 59
         },
         "season_overall": {
-          "matches": 84,
+          "matches": 90,
           "wins": 14,
-          "win_rate": 16.7,
-          "kills": 334,
-          "kd": 4.77,
-          "minutes_played": 825
+          "win_rate": 15.6,
+          "kills": 363,
+          "kd": 4.78,
+          "minutes_played": 875
         },
         "season_modes": [
           {
             "mode": "solo",
             "label": "Solo",
-            "matches": 42,
+            "matches": 46,
             "wins": 3,
-            "kd": 3.62
+            "kd": 3.74
           },
           {
             "mode": "duo",
@@ -49,18 +49,18 @@
           {
             "mode": "ltm",
             "label": "LTM",
-            "matches": 26,
+            "matches": 28,
             "wins": 11,
-            "kd": 9.4
+            "kd": 8.82
           }
         ],
         "lifetime_overall": {
-          "matches": 8827,
+          "matches": 8833,
           "wins": 922,
           "win_rate": 10.4,
-          "kills": 32833,
+          "kills": 32862,
           "kd": 4.15,
-          "minutes_played": 79789
+          "minutes_played": 79839
         }
       },
       "gap_note": null
@@ -71,7 +71,7 @@
       "platform": "PC",
       "status": "active",
       "refresh_mode": "api",
-      "as_of_ct": "Dec 31, 2026, 12:35 PM CT",
+      "as_of_ct": "Dec 31, 2026, 3:27 PM CT",
       "source": "WoW: Forever Armory · Egil Strongbow; not a live feed",
       "profile_url": "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/egil-strongbow",
       "verified_metrics": {
@@ -118,7 +118,7 @@
           },
           {
             "name": "Fishing",
-            "skill": 140,
+            "skill": 144,
             "max_skill": 150
           }
         ],
