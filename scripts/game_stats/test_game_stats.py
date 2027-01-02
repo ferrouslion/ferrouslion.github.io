@@ -30,7 +30,9 @@ from scripts.game_stats.validate import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-SEED = ROOT / STATS_REL
+# Frozen test-only fixture from commit 1812c6f, matching the tests' fixed clock (NOW).
+# Do not sync this fixture to live data.
+SEED = Path(__file__).resolve().parent / "fixtures" / "game-stats.json"
 CHICAGO = ZoneInfo("America/Chicago")
 NOW = datetime(2026, 12, 30, 6, 15, tzinfo=CHICAGO)
 API_KEY = "test-fortnite-key-do-not-log"
