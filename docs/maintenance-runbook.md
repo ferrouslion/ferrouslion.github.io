@@ -54,7 +54,7 @@ Notices are date-gated articles in `index.html`, placed in the homepage schedule
 
 The header has two zones on every page: the FerrousLion crest and `FERROUSLION` on the left (links to the homepage), and the centered menu. On phones and tablets (below 1100px) the top bar shows the crest and name on the left and the menu button on the right.
 
-The centered header menu has nine items on every page:
+The centered header menu has eight items on every page:
 
 | Menu item | Target |
 | --- | --- |
@@ -63,7 +63,6 @@ The centered header menu has nine items on every page:
 | The Roar | `/arena/` (`arena/index.html`) |
 | The Music | `/forge/#music` (`forge/index.html#music`) |
 | The Anvil | `/forge/` (`forge/index.html`) |
-| The Stands | `/gameday/` (`gameday/index.html`) |
 | The Den | `/den/` (`den/index.html`) |
 | Store | `/store/` (`store/index.html`) |
 | Connect | `index.html#connect` (the footer) |
@@ -76,11 +75,11 @@ Key files:
 - `arena/index.html`: The Roar video catalog (Rumble, Twitch, YouTube).
 - `den/index.html`: The Den community gateway page, with the Discord invite.
 - `forge/index.html`: The Anvil, including the built-in music player at `#music`.
-- `gameday/index.html`: The Stands. `store/index.html`: section pages.
+- `gameday/index.html`: Retired; directs visitors to sports talk in The Den on Discord. `store/index.html`: section pages.
 - `404.html`: redirects unknown paths to the homepage.
 - `site.js`: header and mobile menu, schedule notices, the homepage schedule strip, the homepage Rumble VOD and YouTube Short, and the Arena catalog.
 - `styles.css`: all styling.
-- `sitemap.xml`: lists `/`, `/arena/`, `/store/`, `/forge/`, `/gameday/`, and `/den/`. Add a new standalone page here. `robots.txt` points to it.
+- `sitemap.xml`: lists `/`, `/arena/`, `/store/`, `/forge/`, and `/den/`. Add a new standalone page here. `robots.txt` points to it.
 - `music/catalog.json`: music release data. See [suno-music.md](suno-music.md).
 
 Link rules:
